@@ -5,6 +5,11 @@ const CACHE_NAME = 'sandhi-drop-models-v2';
 const TTS_URL = 'https://huggingface.co/77ethers/alpa/resolve/main/onnx/alpa-v0.2.onnx';
 const TTS_CONFIG_URL = 'https://huggingface.co/77ethers/alpa/resolve/main/onnx/alpa-v0.2.json';
 ort.env.wasm.numThreads = 1;
+const ortAssetBase = new URL(`${import.meta.env.BASE_URL}ort/`, window.location.href);
+ort.env.wasm.wasmPaths = {
+  mjs: new URL('ort-wasm-simd-threaded.mjs', ortAssetBase).href,
+  wasm: new URL('ort-wasm-simd-threaded.wasm', ortAssetBase).href
+};
 
 async function cachedBytes(url, onProgress) {
   const cache = await caches.open(CACHE_NAME);
