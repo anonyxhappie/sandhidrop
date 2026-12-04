@@ -143,17 +143,22 @@ export function analyzeSanskrit(input){
   const compact=input.normalize("NFC").replace(/[\s।॥|.,;!?]/gu,"");
   const exact=curated.find(item=>item.match===compact);
   if(exact)return {...exact,supported:true,kind:"curated"};
-  const tokens=input.trim().split(/([\s।॥|,;!?]+)/u).filter(Boolean);
+  const tokens=input.trim().split(/\s+/u).filter(Boolean);
   const output=[],details=[];let splitCount=0;
   for(const token of tokens){
-    if(/^[\s।॥|,;!?]+$/u.test(token)){output.push(token);continue;}
-    const iast=devToIast(token);
+    const match=token.match(/^([।॥|,;!?]*)(.*?)([।॥|,;!?]*)$/u);
+    const prefix=match?.[1]||"", surface=match?.[2]||"", suffix=match?.[3]||"";
+    if(prefix)output.push(prefix);
+    if(!surface){if(suffix)output.push(suffix);continue;}
+    const iast=devToIast(surface);
     const candidate=splitSandhi(iast)||splitCompound(iast);
     if(candidate){
       splitCount++;
-      output.push(...candidate.parts.map(iastToDev));
-      details.push(iastToDev(token)+" → "+candidate.parts.map(iastToDev).join(" + ")+" ("+[...new Set(candidate.rules)].join(", ")+")");
-    }else output.push(token);
+      const segments=candidate.parts.map(iastToDev);
+      if(suffix)segments[segments.length-1]+=suffix;
+      output.push(...segments);
+      details.push(iastToDev(surface)+" → "+candidate.parts.map(iastToDev).join(" + ")+" ("+[...new Set(candidate.rules)].join(", ")+")");
+    }else output.push(surface+suffix);
   }
   if(splitCount)return {supported:true,kind:"dictionary-candidate",parts:output,meaning:"The local engine found dictionary-supported segmentation candidates. The offline frequency lexicon does not contain a complete inflectional grammar or English glosses, so this is a lexical candidate, not a validated sentence translation.",rules:[...new Set(details)].slice(0,8)};
   return {supported:false,kind:"limited",parts:input.trim().split(/\s+/u).filter(Boolean),meaning:"A vetted English rendering is not available for this passage yet. The app will not invent a translation.",rules:["No high-scoring split was found in the local reverse-sandhi rules and 8,749-entry frequency vocabulary.","The current engine is a lexical candidate generator, not a full inflectional or syntactic Pāṇinian analyser."]};
