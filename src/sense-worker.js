@@ -8,8 +8,8 @@
 //               {type: "token", id, text, tokens, ms}, {type: "done", id, text, tokens, encMs, decMs},
 //               {type: "error", stage, message, id?}
 
-const RUNTIME = new URL("../../vendor/onnxruntime-web-1.20.1/", self.location.href).href;
-importScripts(RUNTIME + "ort.wasm.min.js");
+import * as ort from "onnxruntime-web/wasm";
+ort.env.wasm.numThreads = 1;
 
 const HF_COMMIT = "5939fefaf0bb4057acee9f0f3a86814d37c7ef5a";
 const HF_REPO = `https://huggingface.co/77ethers/alpa-sense/resolve/${HF_COMMIT}/`;
@@ -327,7 +327,6 @@ async function fetchAsset(baseUrl, spec, cache, loadedBefore, useVerify) {
 }
 
 async function createSession(bytes, threads) {
-  ort.env.wasm.wasmPaths = RUNTIME;
   ort.env.wasm.numThreads = threads;
   return ort.InferenceSession.create(bytes, { executionProviders: ["wasm"] });
 }
