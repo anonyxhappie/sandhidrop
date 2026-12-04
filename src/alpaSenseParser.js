@@ -1,7 +1,7 @@
 // Incremental CoT parser, Sanskrit grammatical humanizer, and deterministic Sound & Symbolic Lens
 // (Paninian Siksa + pinned public-domain Yaska Nirukta & Ekaksara Kosa references).
 
-import { slp1ToDevanagari, slp1ToIast } from "./phonemes.js?v=ac8262ae";
+import { slp1ToDevanagari, slp1ToIast } from "./alpaSenseFrontend.js";
 
 const FIELD_TAGS = ["<type>", "<samasa>", "<morph>", "<literal>", "<sense>", "<alt>", "<low_conf>"];
 const FIELD_RE = /<(type|samasa|morph|literal|sense|alt|low_conf)>/g;
