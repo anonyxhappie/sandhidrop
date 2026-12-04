@@ -1,40 +1,69 @@
 # Sandhi Drop
 
-A mobile-first Sanskrit exploration PWA. The UI, file import, share-card renderer and service-worker app shell are client-side. ONNX Runtime Web and browser model caching are scaffolded.
+A mobile-first, installable Sanskrit PWA. Verse text stays in the browser. The app shell, Sanskrit reference analysis, Alpa v0.2 speech model, model metadata and ONNX WebAssembly runtime are cached locally for repeat/offline use.
 
 ## Run locally
 
 ```bash
 npm install
 npm run dev
+npm test
 npm run build
 npm run preview
 ```
 
-## Status
+## Current implementation
 
-- [x] Responsive dark/light interface and Devanagari input
-- [x] Drag/drop and local text-file import
-- [x] Animated typographic split preview (not a linguistic analysis)
-- [x] 1080 × 1920 share-card download / Web Share
-- [x] PWA manifest, icon, service worker shell caching
-- [x] ONNX Runtime Web dependency and browser-side model download/cache scaffold
-- [ ] Alpa-Sense tokenizer, input tensor contract, generation loop and output schema
-- [ ] Alpa TTS text reader / phoneme table and audio output pipeline
-- [ ] Verified model URLs, integrity metadata and compatibility tests
-- [ ] Curated, source-attributed daily challenge schedule
+| Capability | Status |
+|---|---|
+| Responsive dark/light UI and Devanagari input | Implemented |
+| Paste, drag/drop and local text-file import | Implemented |
+| Sandhi/meaning analysis for the three bundled sample passages | Curated reference coverage only |
+| General arbitrary-verse Alpa-Sense inference | Not implemented; no verifiable public model artifact or input/output contract was available at integration time |
+| Alpa v0.2 Sanskrit speech, male/female | Browser ONNX inference pipeline integrated; requires real-device validation |
+| Share-card export and Web Share | Implemented |
+| Daily sandhi challenge | Rotates across five curated examples by calendar day |
+| PWA installability and app-shell caching | Implemented |
+| Model + ONNX WASM cache for offline speech | Implemented; browser storage eviction remains possible |
+| Automated tests and production build | GitHub Actions |
 
-**Important:** Loading an ONNX graph is not equivalent to a working text-to-text or TTS pipeline. The app does not fabricate English meanings, Pāṇinian analyses or speech. The model companion code and exact artifacts must be inspected and integrated before those controls can claim to work. The Alpa-Sense URL constant is provisional and must be checked against the repository's actual ONNX filename.
+The local analysis is intentionally conservative. It only labels the bundled reference passages as supported. For other text it preserves the supplied word boundaries and explicitly says that a verified translation is unavailable; it does not invent a split or meaning. This is not a replacement for a complete Pāṇinian morphological/sandhi analyser.
 
-## Model references
+## Alpa TTS
 
-- [Alpa-Sense](https://huggingface.co/77ethers/alpa-sense)
-- [Alpa TTS](https://huggingface.co/77ethers/alpa)
-- [Alpa project](https://github.com/77ethers/Alpa)
-- [Sense demo](https://alpa.blog/sense/)
+Alpa v0.2 is a Sanskrit speech model released under Apache-2.0. The app downloads:
+
+- ONNX graph: `onnx/alpa-v0.2.onnx`
+- Model/phoneme metadata: `onnx/alpa-v0.2.json`
+- Browser-side Sanskrit phonemizer ported from `alpa/text.py`
+
+The ONNX inputs are `tokens`, `weight`, `voice`, `speed`, `pitch_shift`, and `pitch_range`. The app checks the model's frontend fingerprint before inference. Audio is generated in-browser at 24 kHz. Alpa produces speech, not metrical chanting, and the model card documents a 512-token call limit.
+
+Sources:
+- [Alpa model card and files](https://huggingface.co/77ethers/alpa)
+- [Alpa browser frontend source](https://huggingface.co/77ethers/alpa/blob/main/alpa/text.py)
+- [Alpa ONNX interface metadata](https://huggingface.co/77ethers/alpa/blob/main/onnx/alpa-v0.2.json)
+
+## GitHub Pages deployment
+
+The repository is configured to deploy `main` to GitHub Pages through `.github/workflows/deploy.yml`. Vite is configured for the project path `/sandhidrop/`. In repository Settings → Pages, the publishing source must be **GitHub Actions**.
+
+Every push to `main` runs the test suite, builds the app, uploads `dist/`, and deploys it.
 
 ## Privacy and offline behaviour
 
-Verse text is not transmitted by this app. Model files are downloaded directly from Hugging Face and stored in Cache Storage. The service worker caches the app shell and same-origin assets. Browser storage may be evicted by the OS; offline availability must be tested on target browsers.
+- Verse text is not sent to a server.
+- The Alpa model and ONNX WebAssembly binary are fetched on first use and cached in browser Cache Storage.
+- The PWA shell and same-origin build assets are cached by the service worker.
+- First installation/model download requires an internet connection.
+- Browser storage can be evicted by the operating system; offline availability should be checked on target devices.
+- Google Fonts are an optional external visual dependency. The app remains usable with system fallback fonts if they are unavailable offline.
 
-The Google-hosted font is an optional network dependency. Bundle a local font file for strict no-network-after-install operation.
+## Known limitations before production sign-off
+
+1. The original Alpa-Sense reference in the initial scaffold could not be verified as a publicly accessible model repository. General-purpose sandhi splitting, morphology and English meaning remain unimplemented.
+2. The three bundled reference passages and five daily exercises are a small hand-curated set, not a comprehensive Sanskrit grammar/lexicon.
+3. Alpa TTS is integrated against the published ONNX contract, but it still needs runtime testing on current iOS Safari and Android Chrome, including offline cold-start and long-text handling.
+4. The UI currently calls the voice action “Speak”; Alpa is speech synthesis, not chant synthesis.
+
+No feature should be described as a full Pāṇinian analysis until it has been validated against a broad, expert-reviewed test corpus.
