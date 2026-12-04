@@ -12,6 +12,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Probe Alpa-Sense model availability
+        shell: bash
+        run: |
+          set +e
+          code=$(curl -L -sS -o /tmp/alpa-sense-model.json -w '%{http_code}' 'https://huggingface.co/api/models/77ethers/alpa-sense')
+          echo "Hugging Face model API HTTP status: $code"
+          if [ "$code" = "200" ]; then
+            python - <<'PY'
+          import json
+          data = json.load(open('/tmp/alpa-sense-model.json'))
+          print("model id:", data.get("id") or data.get("modelId"))
+          print("pipeline:", data.get("pipeline_tag"))
+          print("license:", (data.get("cardData") or {}).get("license"))
+          print("siblings:", [x.get("rfilename") for x in data.get("siblings", [])])
+          PY
+            tree_code=$(curl -L -sS -o /tmp/alpa-sense-tree.json -w '%{http_code}' 'https://huggingface.co/api/models/77ethers/alpa-sense/tree/main?recursive=true')
+            echo "Model tree HTTP status: $tree_code"
+            if [ "$tree_code" = "200" ]; then head -c 12000 /tmp/alpa-sense-tree.json; fi
+          else
+            head -c 1000 /tmp/alpa-sense-model.json
+          fi
       - run: npm install
       - run: npm test
       - run: npm run build
