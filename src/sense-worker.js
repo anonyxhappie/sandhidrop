@@ -10,6 +10,11 @@
 
 import * as ort from "onnxruntime-web/wasm";
 ort.env.wasm.numThreads = 1;
+const ortAssetBase = new URL(`${import.meta.env.BASE_URL}ort/`, self.location.href);
+ort.env.wasm.wasmPaths = {
+  mjs: new URL('ort-wasm-simd-threaded.mjs', ortAssetBase).href,
+  wasm: new URL('ort-wasm-simd-threaded.wasm', ortAssetBase).href
+};
 
 const HF_COMMIT = "5939fefaf0bb4057acee9f0f3a86814d37c7ef5a";
 const HF_REPO = `https://huggingface.co/77ethers/alpa-sense/resolve/${HF_COMMIT}/`;
