@@ -23,6 +23,7 @@ function App() {
   const [progress, setProgress] = useState({ tts: null });
   const [senseState, setSenseState] = useState('idle');
   const [senseProgress, setSenseProgress] = useState({ loaded: 0, total: 0 });
+  const [senseCacheKept, setSenseCacheKept] = useState(null);
   const [analysisBusy, setAnalysisBusy] = useState(false);
   const senseRef = useRef(null);
   const senseLoadRef = useRef(null);
@@ -53,7 +54,7 @@ function App() {
         engine.removeEventListener('ready', onReady);
         engine.removeEventListener('error', onError);
       };
-      const onReady = event => { cleanup(); setSenseState('ready'); resolve(event.detail); };
+      const onReady = event => { cleanup(); setSenseState('ready'); setSenseCacheKept(Boolean(event.detail.kept)); resolve(event.detail); };
       const onError = event => { cleanup(); setSenseState('error'); reject(new Error(event.detail.message || 'Alpa-Sense failed to load')); };
       engine.addEventListener('progress', onProgress);
       engine.addEventListener('ready', onReady, { once: true });
@@ -268,10 +269,11 @@ function App() {
       <div className="section-heading"><div><span className="step-label">ON-DEVICE ENGINE</span><h2>Your Sanskrit stays yours.</h2></div><span className="offline-pill"><WifiOff size={13}/> OFFLINE AFTER DOWNLOAD</span></div>
       <p className="models-copy">Alpa-Sense performs sense-first Sanskrit analysis locally. Alpa TTS generates Sanskrit speech. Each model is downloaded once and cached on this device.</p>
       <div className="model-list">
-         <ModelRow title="Alpa-Sense v0.3" subtitle="Pāṇinian sandhi · word morphology · English sense" state={senseState} progress={senseProgress.total ? Math.round(100 * senseProgress.loaded / senseProgress.total) : null} onLoad={() => loadSense().catch(e => setError(e.message))} />
+         <ModelRow title="Alpa-Sense v0.3" subtitle="Pāṇinian sandhi · word morphology · English sense" state={senseState} progress={senseProgress.total ? Math.round(100 * senseProgress.loaded / senseProgress.total) : null} cached={senseCacheKept} onLoad={() => loadSense().catch(e => setError(e.message))} />
          <ModelRow title="Alpa TTS v0.2" subtitle="On-device Sanskrit speech · male / female" state={ttsState} progress={progress.tts} onLoad={loadTts} />
       </div>
       <p className="model-foot">Alpa-Sense v0.3 runs its 40.22 MiB INT8 encoder/decoder in a local Web Worker, verifies model-file SHA-256 hashes, and caches the weights in browser storage. Its 62-symbol Sanskrit frontend encodes 20 phonetic and prosodic features per token. Alpa TTS v0.2 uses a separate 24 kHz ONNX speech model. Verse text stays in this browser; first-time downloads require a network connection, and browser storage may be evicted.</p>
+      {senseState === 'ready' && senseCacheKept === false && <p className="storage-warning">Alpa-Sense loaded for this session, but browser storage could not retain both model graphs. Keep a network connection for the next load.</p>}
     </section>
     <section className="challenge">
       <div className="challenge-icon">✺</div><div className="challenge-content"><span className="step-label">A LITTLE DAILY PRACTICE</span><h2>Daily challenge</h2><p>One focused sandhi exercise, rotating by calendar day.</p>
@@ -284,6 +286,6 @@ function App() {
   </main>;
 }
 function ModelRow({title,subtitle,state,progress,onLoad}) {
-  return <div className="model-row"><div className="model-icon"><AudioLines size={18}/></div><div className="model-info"><strong>{title}</strong><span>{subtitle}</span>{state==='loading'&&<div className="progress"><i style={{width:progress==null?'35%':progress+'%'}}/></div>}</div><div className="model-status">{state==='ready'?<span className="ready"><Check size={13}/> Cached</span>:<button onClick={onLoad}>{state==='loading'?'Loading…':state==='error'?'Retry':'Load model'}</button>}</div></div>;
+  return <div className="model-row"><div className="model-icon"><AudioLines size={18}/></div><div className="model-info"><strong>{title}</strong><span>{subtitle}</span>{state==='loading'&&<div className="progress"><i style={{width:progress==null?'35%':progress+'%'}}/></div>}</div><div className="model-status">{state==='ready'?<span className="ready"><Check size={13}/> {cached===false?'Session only':cached===true?'Cached':'Loaded'}</span>:<button onClick={onLoad}>{state==='loading'?'Loading…':state==='error'?'Retry':'Load model'}</button>}</div></div>;
 }
 export default App;
