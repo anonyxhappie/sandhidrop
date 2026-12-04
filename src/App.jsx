@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, AudioLines, BookOpen, Check, ChevronDown, CircleHelp, Download, FileText, Headphones, Moon, Play, Radio, RotateCcw, Share2, Sparkles, Sun, Upload, Volume2, WandSparkles, Wifi, WifiOff } from 'lucide-react';
 import { modelRuntime } from './modelRuntime';
 import { analyzeSanskrit, getDailyChallenge } from './sanskritEngine';
+import { phonemizeSanskrit } from './alpaText';
 
 const samples = [
   { label: 'A familiar invocation', text: 'वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ। निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा॥' },
@@ -33,9 +34,14 @@ function App() {
     if (!text.trim()) return;
     setError('');
     const analysis = analyzeSanskrit(text.trim());
+    let sounds = [];
+    try {
+      sounds = phonemizeSanskrit(text.trim()).symbols.filter(symbol => !['<bos>','<eos>','<sp>',',','?','!','|','||','<yati>'].includes(symbol));
+    } catch {}
     setResult({
       original: text.trim(),
       split: analysis.parts.join(' · '),
+      sounds,
       meaning: analysis.meaning,
       details: analysis.rules,
       mode: analysis.kind
@@ -124,7 +130,7 @@ function App() {
         <div className="gold-rule"/>
         <div className="result-meta"><span>SEGMENTATION</span><span className="result-spark">✳</span></div>
         <p className="verse split">{result.split.split(' · ').map((part,i)=><span key={i} style={{'--i':i}}>{i > 0 ? ' · ' : ''}{part}</span>)}</p>
-        
+        {result.sounds?.length > 0 && <div className="sound-breakdown"><span className="meaning-label">SOUND-BY-SOUND · ALPA PHONEME TOKENS</span><div className="sound-chips">{result.sounds.map((sound,i)=><span key={i} style={{'--i':i}}>{sound}</span>)}</div></div>}
         <button className="details-toggle" onClick={() => setShowDetails(!showDetails)}>Pāṇinian breakdown <ChevronDown size={15}/></button>
         {showDetails && <ul className="details-copy">{result.details.map((rule,i)=><li key={i}>{rule}</li>)}</ul>}
       </article>
