@@ -119,7 +119,7 @@ function App() {
       </div>
     </section>}
     <section className="models">
-      <div className="section-heading"><div><span className="step-label">ON-DEVICE ENGINE</span><h2>Your Sanskrit stays yours.</h2></div><span className="offline-pill"><WifiOff size={13}/> OFFLINE READY</span></div>
+      <div className="section-heading"><div><span className="step-label">ON-DEVICE ENGINE</span><h2>Your Sanskrit stays yours.</h2></div><span className="offline-pill"><WifiOff size={13}/> OFFLINE AFTER DOWNLOAD</span></div>
       <p className="models-copy">Download each small model once. After it is cached, inference can run without a network connection.</p>
       <div className="model-list">
         <ModelRow title="Alpa-Sense" subtitle="Sandhi · meaning · morphology" state={senseState} progress={progress.sense} onLoad={()=>loadModel('sense')} />
