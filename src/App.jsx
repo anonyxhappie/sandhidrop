@@ -248,9 +248,15 @@ function App() {
         <div className="gold-rule"/>
         <div className="result-meta"><span>SEGMENTATION</span><span className="result-spark">✳</span></div>
         <p className="verse split">{result.split.split(' · ').map((part,i)=><span key={i} style={{'--i':i}}>{i > 0 ? ' · ' : ''}{part}</span>)}</p>
-        {result.sounds?.length > 0 && <div className="sound-breakdown"><span className="meaning-label">SOUND-BY-SOUND · ALPA PHONEME TOKENS</span><div className="sound-chips">{result.sounds.map((sound,i)=><span key={i} style={{'--i':i}}><b>{sound.deva}</b><small>{sound.iast}</small></span>)}</div></div>}
-        <button className="details-toggle" onClick={() => setShowDetails(!showDetails)}>Pāṇinian breakdown <ChevronDown size={15}/></button>
-        {showDetails && <ul className="details-copy">{result.details.map((rule,i)=><li key={i}>{rule}</li>)}</ul>}
+        {result.sounds?.length > 0 && <div className="sound-breakdown"><span className="meaning-label">SOUND-BY-SOUND · ALPA PHONEME TOKENS</span><div className="sound-chips">{result.sounds.map((sound,i)=><span key={i} style={{'--i':i}}><b>{sound.deva}</b><small>{sound.iast}{sound.guru ? ' · guru' : ''}</small></span>)}</div></div>}
+        {result.words?.length > 0 && <div className="word-breakdown"><span className="meaning-label">WORD-BY-WORD · MORPHOLOGY & SENSE</span>{result.words.map((word,i)=><div className="word-analysis-card" key={i}><div className="word-analysis-heading"><strong>{word.surfaceDev}</strong>{word.semanticInfo && <span>{word.semanticInfo.deva} · {word.semanticInfo.label}</span>}{word.isLowConfidence && <em>Review</em>}</div>{word.sense && <p>{word.sense}</p>}{word.literal && <small className="word-literal">Literal: {word.literal}</small>}{word.alt && <small className="word-alt">Alternative: {word.alt}</small>}{word.samasaInfo && <p className="word-meta">Samāsa · {word.samasaInfo.parts.map(slp1ToDevanagari).join(' + ')} · {word.samasaInfo.kind}</p>}{word.morphBadges?.length > 0 && <div className="morph-badges">{word.morphBadges.map((b,j)=><span key={j}>{b.label}: {b.value}</span>)}</div>}</div>)}</div>}
+        <button className="details-toggle" onClick={() => setShowDetails(!showDetails)}>Pāṇinian sound features & references <ChevronDown size={15}/></button>
+        {showDetails && <div className="analysis-details">
+          {result.soundProfiles?.length > 0 && <div className="sound-profile-list"><span className="meaning-label">ARTICULATORY FEATURES</span>{result.soundProfiles.map((p,i)=><div className="sound-profile" key={i}><strong>{p.deva}</strong><small>{p.iast}</small>{p.sthana.length > 0 && <span>Sthāna · {p.sthana.join(', ')}</span>}{p.abhyantara.length > 0 && <span>Abhyantara · {p.abhyantara.join(', ')}</span>}{p.bahya.length > 0 && <span>Bāhya · {p.bahya.join(', ')}</span>}{p.grade.length > 0 && <span>Vowel grade · {p.grade.join(', ')}</span>}</div>)}</div>}
+          {result.references?.nirukta?.length > 0 && <div className="reference-block"><strong>Nirukta references</strong>{result.references.nirukta.map((ref,i)=><div key={i}><b>{ref.term}</b><p>{ref.note}</p><small>{ref.cite}</small></div>)}</div>}
+          {result.references?.ekaksara?.length > 0 && <div className="reference-block"><strong>Ekākṣara references</strong>{result.references.ekaksara.map((ref,i)=><div key={i}><b>{ref.term}</b><p>{ref.note}</p><small>{ref.cite}</small></div>)}</div>}
+          <ul className="details-copy">{result.details.map((rule,i)=><li key={i}>{rule}</li>)}</ul>
+        </div>}
       </article>
       <div className="action-row">
         <div className="voice-control"><Headphones size={16}/><select value={voice} onChange={e=>setVoice(e.target.value)}><option value="male">Male voice</option><option value="female">Female voice</option></select></div>
@@ -260,11 +266,12 @@ function App() {
     </section>}
     <section className="models">
       <div className="section-heading"><div><span className="step-label">ON-DEVICE ENGINE</span><h2>Your Sanskrit stays yours.</h2></div><span className="offline-pill"><WifiOff size={13}/> OFFLINE AFTER DOWNLOAD</span></div>
-      <p className="models-copy">Alpa v0.2 generates Sanskrit speech locally in your browser. Download the model once; its weights are stored on this device.</p>
+      <p className="models-copy">Alpa-Sense performs sense-first Sanskrit analysis locally. Alpa TTS generates Sanskrit speech. Each model is downloaded once and cached on this device.</p>
       <div className="model-list">
+         <ModelRow title="Alpa-Sense v0.3" subtitle="Pāṇinian sandhi · word morphology · English sense" state={senseState} progress={senseProgress.total ? Math.round(100 * senseProgress.loaded / senseProgress.total) : null} onLoad={() => loadSense().catch(e => setError(e.message))} />
          <ModelRow title="Alpa TTS v0.2" subtitle="On-device Sanskrit speech · male / female" state={ttsState} progress={progress.tts} onLoad={loadTts} />
       </div>
-      <p className="model-foot">Speech uses the Alpa v0.2 ONNX graph and a browser-side port of its Sanskrit phonemizer. Sandhi suggestions use local reverse-sandhi rules and an attributed 8,749-entry frequency vocabulary. The Alpa-Sense model is not included: its original artifact reference could not be verified. Full morphology and general English translation remain incomplete. Verse text is processed in this browser; first-time model setup requires a network connection, and browser storage may be evicted.</p>
+      <p className="model-foot">Alpa-Sense v0.3 runs its 40.22 MiB INT8 encoder/decoder in a local Web Worker, verifies model-file SHA-256 hashes, and caches the weights in browser storage. Its 62-symbol Sanskrit frontend encodes 20 phonetic and prosodic features per token. Alpa TTS v0.2 uses a separate 24 kHz ONNX speech model. Verse text stays in this browser; first-time downloads require a network connection, and browser storage may be evicted.</p>
     </section>
     <section className="challenge">
       <div className="challenge-icon">✺</div><div className="challenge-content"><span className="step-label">A LITTLE DAILY PRACTICE</span><h2>Daily challenge</h2><p>One focused sandhi exercise, rotating by calendar day.</p>
