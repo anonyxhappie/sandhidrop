@@ -42,3 +42,5 @@ footer{max-width:680px;margin:auto;border-top:1px solid var(--line);padding:22px
 .reference-block b{font-family:var(--serif);font-size:15px;color:var(--text)}
 .reference-block p{margin:5px 0;color:var(--muted);font-size:12px;line-height:1.5}
 .reference-block small{font-size:10px;color:var(--muted)}
+
+.storage-warning{margin:10px 0 0;padding:10px 12px;border:1px solid rgba(217,142,105,.45);border-radius:9px;color:#d98e69;font-size:11px;line-height:1.5}
