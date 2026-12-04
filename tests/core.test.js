@@ -44,3 +44,35 @@ test('dictionary-validated reverse sandhi splits a common vowel junction', () =>
   assert.equal(result.kind, 'dictionary-candidate');
   assert.deepEqual(result.parts, ['देव', 'आलय']);
 });
+
+import { encode as encodeSense, phonemeProfile, slp1ToDevanagari } from '../src/alpaSenseFrontend.js';
+import { parseCot } from '../src/alpaSenseParser.js';
+
+test('Alpa-Sense frontend produces 62-symbol IDs and 20-channel aligned features', () => {
+  const result = encodeSense('कर्मण्येवाधिकारस्ते');
+  assert.equal(result.ids.length, result.symbols.length);
+  assert.equal(result.features.length, result.symbols.length);
+  assert.ok(result.features.every(row => row.length === 20));
+  assert.ok(result.ids.every(Number.isInteger));
+  assert.equal(result.symbols[0], '<bos>');
+  assert.equal(result.symbols.at(-1), '<eos>');
+});
+
+test('Alpa-Sense phoneme profiles expose Pāṇinian articulation classes', () => {
+  const profile = phonemeProfile('k');
+  assert.equal(profile.deva, 'क');
+  assert.ok(profile.sthana.length > 0);
+  assert.ok(profile.abhyantara.length > 0);
+});
+
+test('Alpa-Sense Atomic output parser extracts sense-first structure', () => {
+  const parsed = parseCot('<sandhi> karma + eva\\n<phrase_sense>Action alone.\\n<word>karma\\n<type>yaugika\\n<sense>action\\n</word>');
+  assert.deepEqual(parsed.sandhiWords, ['karma', 'eva']);
+  assert.equal(parsed.phraseSense, 'Action alone.');
+  assert.equal(parsed.words[0].surface, 'karma');
+  assert.equal(parsed.words[0].sense, 'action');
+});
+
+test('SLP1 output converts back to Devanagari', () => {
+  assert.equal(slp1ToDevanagari('karmani'), 'कर्मणि');
+});
