@@ -12,61 +12,34 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - name: Inspect Alpa-Sense v0.3 model contract
+      - name: Inspect Alpa-Sense frontend contract
         shell: bash
         run: |
           set -e
           base='https://huggingface.co/77ethers/alpa-sense/resolve/main'
-          curl --retry 2 --connect-timeout 20 --max-time 240 -fsSL "$base/README.md" -o /tmp/alpa-sense-README.md
+          curl -fsSL "$base/README.md" -o /tmp/alpa-sense-README.md
           curl -fsSL "$base/config.json" -o /tmp/alpa-sense-config.json
           curl -fsSL "$base/onnx/v0.3/meta.json" -o /tmp/alpa-sense-meta.json
           curl -fsSL "$base/onnx/v0.3/tokenizer.json" -o /tmp/alpa-sense-tokenizer.json
-          curl -fsSL "$base/onnx/v0.3/encoder_int8.onnx" -o /tmp/alpa-sense-encoder.onnx
-          curl -fsSL "$base/onnx/v0.3/decoder_step_int8.onnx" -o /tmp/alpa-sense-decoder.onnx
-          site_code=$(curl -L -sS -o /tmp/alpa-sense-site.html -w '%{http_code}' --max-time 60 'https://alpa.blog/sense/')
-          echo "Alpa live frontend HTTP status: $site_code"
-          if [ "$site_code" = "200" ]; then grep -Eo '<script[^>]+src="[^"]+' /tmp/alpa-sense-site.html | head -20; fi
-          gh_code=$(curl -L -sS -o /tmp/alpa-github-readme.md -w '%{http_code}' --max-time 60 'https://raw.githubusercontent.com/77ethers/Alpa/main/README.md')
-          echo "Alpa GitHub README HTTP status: $gh_code"
-          if [ "$gh_code" = "200" ]; then head -c 3000 /tmp/alpa-github-readme.md; fi
-          site_code=$(curl -L -sS -o /tmp/alpa-sense-site.html -w '%{http_code}' --max-time 60 'https://alpa.blog/sense/')
-          echo "Alpa live frontend HTTP status: $site_code"
-          if [ "$site_code" = "200" ]; then grep -Eo '<script[^>]+src="[^"]+' /tmp/alpa-sense-site.html | head -20; fi
-          gh_code=$(curl -L -sS -o /tmp/alpa-github-readme.md -w '%{http_code}' --max-time 60 'https://raw.githubusercontent.com/77ethers/Alpa/main/README.md')
-          echo "Alpa GitHub README HTTP status: $gh_code"
-          if [ "$gh_code" = "200" ]; then head -c 3000 /tmp/alpa-github-readme.md; fi
-          python -m pip install --quiet onnx==1.19.1
+          curl -fsSL 'https://alpa.blog/sense/js/app.js?v=ac8262ae' -o /tmp/alpa-sense-app.js
           python - <<'PY'
-          import json, onnx
+          import json
           print("===== MODEL CARD =====")
           print(open('/tmp/alpa-sense-README.md').read())
-          for path in ['/tmp/alpa-sense-config.json','/tmp/alpa-sense-meta.json']:
-              print("===== "+path+" =====")
-              print(json.dumps(json.load(open(path)), ensure_ascii=False, indent=2))
+          print("===== META =====")
+          meta=json.load(open('/tmp/alpa-sense-meta.json'))
+          print(json.dumps(meta,ensure_ascii=False,indent=2))
           tok=json.load(open('/tmp/alpa-sense-tokenizer.json'))
           print("===== TOKENIZER =====")
-          print("top-level keys:", list(tok.keys()))
-          for key,value in tok.items():
-              if isinstance(value, dict):
-                  print(key, "dict keys:", list(value.keys())[:20], "count:", len(value))
-              elif isinstance(value, list):
-                  print(key, "list count:", len(value), "first entries:", value[:8])
-              else:
-                  print(key, repr(value)[:500])
-          for path in ['/tmp/alpa-sense-encoder.onnx','/tmp/alpa-sense-decoder.onnx']:
-              model=onnx.load(path, load_external_data=False)
-              def dims(value):
-                  return [d.dim_value if d.dim_value else d.dim_param for d in value.type.tensor_type.shape.dim]
-              def dtype(value):
-                  return onnx.TensorProto.DataType.Name(value.type.tensor_type.elem_type)
-              print("===== ONNX "+path+" =====")
-              print("inputs:", [(x.name,dtype(x),dims(x)) for x in model.graph.input])
-              print("outputs:", [(x.name,dtype(x),dims(x)) for x in model.graph.output])
-              print("metadata:", [(x.key,x.value) for x in model.metadata_props])
-              print("nodes:", len(model.graph.node), "opsets:", [(x.domain,x.version) for x in model.opset_import])
+          print("keys:",list(tok.keys()),"vocab:",tok.get("vocab_size"),"sense_first:",tok.get("sense_first"))
+          print("pieces:",tok.get("id_to_piece",[])[:80])
+          print("atomic tags:",list(tok.get("atomic_anchor_t5_ids",{}).keys()))
+          js=open('/tmp/alpa-sense-app.js').read()
+          print("===== FRONTEND JS SIZE =====",len(js))
+          for term in ["src_features","frontend_fingerprint","feature_dim","featureVector","features","phonemize","symbols"]:
+              pos=js.find(term)
+              print("===== JS TERM",term,"AT",pos,"=====")
+              if pos>=0: print(js[max(0,pos-800):pos+2400])
           PY
       - run: npm install
       - run: npm test
