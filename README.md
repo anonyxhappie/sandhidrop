@@ -1,6 +1,6 @@
 # Sandhi Drop
 
-A mobile-first, installable Sanskrit PWA. Verse text stays in the browser. The app shell and bundled ONNX WebAssembly runtime are cached by the service worker; Alpa v0.2 model weights and metadata are cached locally for repeat/offline use.
+A mobile-first, installable Sanskrit PWA. Verse text stays in the browser. The app shell and bundled ONNX WebAssembly runtime are cached by the service worker; Alpa-Sense v0.3 and Alpa v0.2 model weights and metadata are cached locally for repeat/offline use.
 
 ## Run locally
 
@@ -18,16 +18,24 @@ npm run preview
 |---|---|
 | Responsive dark/light UI and Devanagari input | Implemented |
 | Paste, drag/drop and local text-file import | Implemented |
-| Sandhi segmentation | Reverse-sandhi candidates plus dictionary-scored compound candidates; curated reference coverage for three sample passages |
-| General arbitrary-verse Alpa-Sense inference | Not implemented; no verifiable public model artifact or input/output contract was available at integration time |
+| Sandhi segmentation | Alpa-Sense v0.3 inference with local dictionary fallback; curated reference coverage for three sample passages |
+| General arbitrary-verse Alpa-Sense inference | Integrated: sense-first phrase meaning, sandhi output, word-level morphology and semantic tags |
 | Alpa v0.2 Sanskrit speech, male/female | Browser ONNX inference pipeline integrated; requires real-device validation |
 | Share-card export and Web Share | Implemented |
 | Daily sandhi challenge | Rotates across five curated examples by calendar day |
 | PWA installability and app-shell caching | Implemented |
-| Model + ONNX WASM cache for offline speech | Implemented; browser storage eviction remains possible |
+| Alpa-Sense + Alpa TTS + ONNX WASM cache | Implemented; browser storage eviction remains possible |
 | Automated tests and production build | GitHub Actions |
 
-The local analysis uses reverse vowel/consonant/visarga sandhi rules and an 8,749-entry IAST frequency lexicon adapted from Wiktionary data. It can propose dictionary-supported splits and compounds, but the lexicon is lemma/frequency based rather than a complete inflectional dictionary. Three supplied passages have curated segmentation and English paraphrases. For other text, no English translation is invented. Candidate splits are not proof of grammatical or syntactic validity.
+The primary analysis uses Alpa-Sense v0.3's two-stage INT8 ONNX encoder/decoder, its canonical 62-symbol Sanskrit frontend, 20 articulatory/prosodic features per input token, and its Atomic Pāṇinian output parser. The English phrase sense is streamed before the word-level derivations. If model loading or inference fails, the app falls back to conservative local reverse-sandhi and dictionary-scored compound candidates; that fallback does not invent a translation.
+
+## Alpa-Sense v0.3
+
+Alpa-Sense is an Apache-2.0 41.5M-parameter model packaged as a 40.22 MiB INT8 ONNX encoder and cached decoder-step graph. The app uses the published 62-symbol frontend, 20-channel feature vectors, 8,192-piece transfer tokenizer and SHA-256-verified model artifacts. Inference runs in a module Web Worker with one-thread ONNX Runtime WebAssembly; encoder/decoder weights and tokenizer metadata are cached in Cache Storage.
+
+Sources:
+- [Alpa-Sense model card and ONNX artifacts](https://huggingface.co/77ethers/alpa-sense)
+- [Alpa browser demo and frontend reference](https://alpa.blog/sense/)
 
 ## Alpa TTS
 
@@ -53,7 +61,7 @@ Every push to `main` runs the test suite, builds the app, uploads `dist/`, and d
 ## Privacy and offline behaviour
 
 - Verse text is not sent to a server.
-- The Alpa model and metadata are fetched on first use and cached in browser Cache Storage. The ONNX WebAssembly runtime is bundled with the Vite build and cached as a same-origin app asset.
+- Alpa-Sense model graphs, tokenizer metadata, and Alpa TTS model weights are fetched on first use and cached in browser Cache Storage. The ONNX WebAssembly runtime is bundled with the Vite build and cached as a same-origin app asset.
 - The PWA shell and same-origin build assets are cached by the service worker.
 - First installation/model download requires an internet connection.
 - Browser storage can be evicted by the operating system; offline availability should be checked on target devices.
@@ -61,9 +69,9 @@ Every push to `main` runs the test suite, builds the app, uploads `dist/`, and d
 
 ## Known limitations before production sign-off
 
-1. The original Alpa-Sense reference in the initial scaffold could not be verified as a publicly accessible model repository. General-purpose sandhi splitting, morphology and English meaning remain unimplemented.
-2. The frequency lexicon is not an inflectional morphology database. The three curated passages and five daily exercises are a small expert-checkable reference set, not comprehensive Sanskrit grammar.
-3. Alpa TTS is integrated against the published ONNX contract, but it still needs runtime testing on current iOS Safari and Android Chrome, including offline cold-start and long-text handling.
-4. The UI currently calls the voice action “Speak”; Alpa is speech synthesis, not chant synthesis.
+1. Alpa-Sense v0.3 is integrated against the published model contract, but its generated analyses still require expert review across a broad corpus before being treated as authoritative Pāṇinian scholarship.
+2. The local fallback lexicon is lemma/frequency based, not a complete inflectional morphology database.
+3. Both ONNX pipelines need runtime testing on current iOS Safari and Android Chrome, including offline cold-start, storage eviction, memory pressure and long-text handling.
+4. Alpa TTS produces speech, not metrical chanting.
 
 No feature should be described as a full Pāṇinian analysis until it has been validated against a broad, expert-reviewed test corpus.
