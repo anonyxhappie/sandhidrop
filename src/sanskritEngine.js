@@ -64,7 +64,7 @@ const voiced={k:"g",kh:"gh",c:"j",ch:"jh","ṭ":"ḍ","ṭh":"ḍh",t:"d",th:"dh
 for(const [a,b] of Object.entries(voiced))add(b,a,"","voicing assimilation");
 const nasal={k:"ṅ",kh:"ṅ",g:"ṅ",gh:"ṅ",c:"ñ",ch:"ñ",j:"ñ",jh:"ñ","ṭ":"ṇ","ṭh":"ṇ","ḍ":"ṇ","ḍh":"ṇ",t:"n",th:"n",d:"n",dh:"n",p:"m",ph:"m",b:"m",bh:"m"};
 for(const [stop,n] of Object.entries(nasal))add(n+stop,"m",stop,"nasal assimilation");
-add("cch","t","ś","consonant");add("ṭṣ","t","ṣ","consonant");add("ts","t","s","consonant");add("cc","t","c","consonant");add("jj","t","j","consonant");add("d","t","","voicing assimilation");
+add("cch","t","ś","consonant");add("ṭṣ","t","ṣ","consonant");add("ts","t","s","consonant");add("cc","t","c","consonant");add("jj","t","j","consonant");
 add("o","aḥ","","visarga");add("ā","āḥ","","visarga");add("o'","aḥ","a","visarga");add("śś","ḥ","ś","visarga");add("ṣṣ","ḥ","ṣ","visarga");add("ss","ḥ","s","visarga");add("ṣṭ","ḥ","ṭ","visarga");add("ṣṭh","ḥ","ṭh","visarga");add("sp","ḥ","p","visarga");add("sph","ḥ","ph","visarga");add("sk","ḥ","k","visarga");add("skh","ḥ","kh","visarga");
 rules.sort((a,b)=>b.pattern.length-a.pattern.length);
 
