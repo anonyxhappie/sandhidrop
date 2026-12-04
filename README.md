@@ -18,7 +18,7 @@ npm run preview
 |---|---|
 | Responsive dark/light UI and Devanagari input | Implemented |
 | Paste, drag/drop and local text-file import | Implemented |
-| Sandhi/meaning analysis for the three bundled sample passages | Curated reference coverage only |
+| Sandhi segmentation | Reverse-sandhi candidates plus dictionary-scored compound candidates; curated reference coverage for three sample passages |
 | General arbitrary-verse Alpa-Sense inference | Not implemented; no verifiable public model artifact or input/output contract was available at integration time |
 | Alpa v0.2 Sanskrit speech, male/female | Browser ONNX inference pipeline integrated; requires real-device validation |
 | Share-card export and Web Share | Implemented |
@@ -27,7 +27,7 @@ npm run preview
 | Model + ONNX WASM cache for offline speech | Implemented; browser storage eviction remains possible |
 | Automated tests and production build | GitHub Actions |
 
-The local analysis is intentionally conservative. It only labels the bundled reference passages as supported. For other text it preserves the supplied word boundaries and explicitly says that a verified translation is unavailable; it does not invent a split or meaning. This is not a replacement for a complete Pāṇinian morphological/sandhi analyser.
+The local analysis uses reverse vowel/consonant/visarga sandhi rules and an 8,749-entry IAST frequency lexicon adapted from Wiktionary data. It can propose dictionary-supported splits and compounds, but the lexicon is lemma/frequency based rather than a complete inflectional dictionary. Three supplied passages have curated segmentation and English paraphrases. For other text, no English translation is invented. Candidate splits are not proof of grammatical or syntactic validity.
 
 ## Alpa TTS
 
@@ -62,7 +62,7 @@ Every push to `main` runs the test suite, builds the app, uploads `dist/`, and d
 ## Known limitations before production sign-off
 
 1. The original Alpa-Sense reference in the initial scaffold could not be verified as a publicly accessible model repository. General-purpose sandhi splitting, morphology and English meaning remain unimplemented.
-2. The three bundled reference passages and five daily exercises are a small hand-curated set, not a comprehensive Sanskrit grammar/lexicon.
+2. The frequency lexicon is not an inflectional morphology database. The three curated passages and five daily exercises are a small expert-checkable reference set, not comprehensive Sanskrit grammar.
 3. Alpa TTS is integrated against the published ONNX contract, but it still needs runtime testing on current iOS Safari and Android Chrome, including offline cold-start and long-text handling.
 4. The UI currently calls the voice action “Speak”; Alpa is speech synthesis, not chant synthesis.
 
