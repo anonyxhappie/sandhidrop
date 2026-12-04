@@ -24,7 +24,8 @@ const assert = require('node:assert/strict');
     await page.locator('.decode-btn').click();
     await waitForSense();
     assert.match(await page.locator('.meaning-panel').innerText(), /./);
-    assert.match(await page.locator('.model-list').innerText(), /Alpa-Sense v0.3/);\n    assert.match(await page.locator('.model-list').innerText(), /Cached/);
+    assert.match(await page.locator('.model-list').innerText(), /Alpa-Sense v0.3/);
+    assert.match(await page.locator('.model-list').innerText(), /Cached/);
 
     await page.getByRole('button', { name: /Speak verse/ }).click();
     await page.waitForFunction(() => [...document.querySelectorAll('.secondary-btn')].some(button => button.textContent.includes('Speak verse')));
