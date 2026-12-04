@@ -38,7 +38,7 @@ function App() {
       split: analysis.parts.join(' · '),
       meaning: analysis.meaning,
       details: analysis.rules,
-      mode: analysis.supported ? 'verified-reference' : 'limited'
+      mode: analysis.kind
     });
     setShowDetails(false);
   }
@@ -105,7 +105,7 @@ function App() {
       <button className="decode-btn" onClick={decode} disabled={!text.trim()}><WandSparkles size={17}/> Unfold this verse <ArrowDown size={16}/></button>
     </section>
     {result && <section className="results" aria-live="polite">
-      <div className="section-heading"><div><span className="step-label">02 / THE REVEAL</span><h2>Listen to the sounds</h2></div><span className="preview-tag">{result.mode === 'verified-reference' ? 'REFERENCE ANALYSIS' : 'LIMITED COVERAGE'}</span></div>
+      <div className="section-heading"><div><span className="step-label">02 / THE REVEAL</span><h2>Listen to the sounds</h2></div><span className="preview-tag">{result.mode === 'curated' ? 'REFERENCE ANALYSIS' : result.mode === 'dictionary-candidate' ? 'DICTIONARY CANDIDATE' : 'LIMITED COVERAGE'}</span></div>
       <article className="result-card">
         <div className="result-meta"><span>ORIGINAL VERSE</span><span className="result-spark"><Sparkles size={14}/></span></div>
         <p className="verse original">{result.original}</p>
