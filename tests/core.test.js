@@ -66,7 +66,7 @@ test('Alpa-Sense phoneme profiles expose Pāṇinian articulation classes', () =
 });
 
 test('Alpa-Sense Atomic output parser extracts sense-first structure', () => {
-  const parsed = parseCot('<sandhi> karma + eva\n<phrase_sense>Action alone.\n<word>karma\n<type>yaugika\n<sense>action\n</word>');
+  const parsed = parseCot('<sandhi> karma + eva\n<phrase_sense>Action alone.\n<word>karma<type>yaugika<sense>action');
   assert.deepEqual(parsed.sandhiWords, ['karma', 'eva']);
   assert.equal(parsed.phraseSense, 'Action alone.');
   assert.equal(parsed.words[0].surface, 'karma');
