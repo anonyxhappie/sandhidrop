@@ -22,6 +22,10 @@ jobs:
           curl -fsSL "$base/onnx/v0.3/meta.json" -o /tmp/alpa-sense-meta.json
           curl -fsSL "$base/onnx/v0.3/tokenizer.json" -o /tmp/alpa-sense-tokenizer.json
           curl -fsSL 'https://alpa.blog/sense/js/app.js?v=ac8262ae' -o /tmp/alpa-sense-app.js
+          curl -fsSL 'https://alpa.blog/sense/js/phonemes.js?v=ac8262ae' -o /tmp/alpa-phonemes.js
+          curl -fsSL 'https://alpa.blog/sense/js/parser.js?v=ac8262ae' -o /tmp/alpa-parser.js
+          curl -fsSL 'https://alpa.blog/sense/js/sense.js?v=ac8262ae' -o /tmp/alpa-sense.js
+          curl -fsSL 'https://alpa.blog/js/text.js?v=ac8262ae' -o /tmp/alpa-text.js
           python - <<'PY'
           import json
           print("===== MODEL CARD =====")
@@ -36,6 +40,12 @@ jobs:
           print("atomic tags:",list(tok.get("atomic_anchor_t5_ids",{}).keys()))
           js=open('/tmp/alpa-sense-app.js').read()
           import re
+          for path in ['/tmp/alpa-phonemes.js','/tmp/alpa-sense.js','/tmp/alpa-parser.js','/tmp/alpa-text.js']:
+              code=open(path).read()
+              print("===== MODULE",path,"SIZE",len(code),"=====")
+              print("IMPORT/EXPORTS:",[line.strip() for line in code.splitlines() if line.strip().startswith(("import ","export "))][:100])
+              print("DECLARATIONS:",[line.strip() for line in code.splitlines() if line.strip().startswith(("export function ","export async function ","export class ","function ","async function ","const "))][:100])
+
           print("===== FRONTEND JS SIZE =====",len(js))
           print("===== FRONTEND IMPORTS =====",[line.strip() for line in js.splitlines() if line.strip().startswith(("import ","export "))][:100])
           print("===== FRONTEND HEAD =====",js[:5000])
