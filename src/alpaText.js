@@ -25,7 +25,7 @@ const CLASS_NASAL = new Map([
   ...Array.from("tTdDn", c => [c, "n"]),
   ...Array.from("pPbBm", c => [c, "m"])
 ]);
-const PUNCT = new Map([["।","|"],["|","|"],[".","|"],["॥","||"],[",",","],["; ",","],["…",","],["–",","],["—",","],["?", "?"],["!","!"]]);
+const PUNCT = new Map([["।","|"],["|","|"],[".","|"],["॥","||"],[",",","],[";",","],["…",","],["–",","],["—",","],["?", "?"],["!","!"]]);
 const WRITTEN_AS = { F:["f"], x:["l","f"], X:["l","f"] };
 for (const [aspirated, plain] of Array.from("KGCJWQTDPB", (c,i)=>[c,Array.from("kgcjwqtdpb")[i]])) WRITTEN_AS[aspirated] = [plain,"h"];
 
@@ -37,10 +37,10 @@ function wordPhones(word) {
       if (char === "्") open = false;
       continue;
     }
+    if (SIGNS[char]) { phones.push(SIGNS[char]); open = false; continue; }
     if (open) phones.push("a");
     open = false;
-    if (SIGNS[char]) phones.push(SIGNS[char]);
-    else if (CONSONANTS[char]) { phones.push(CONSONANTS[char]); open = true; }
+    if (CONSONANTS[char]) { phones.push(CONSONANTS[char]); open = true; }
     else if (INDEPENDENT[char]) phones.push(INDEPENDENT[char]);
     else if (NASALS.has(char)) phones.push("M");
     else if (VISARGAS.has(char)) phones.push("H");
@@ -101,7 +101,7 @@ export function phonemizeSanskrit(input) {
     const phraseWeights=weigh(phrase);
     let wi=0;
     for (const word of pieces.slice(cursor,end)) {
-      if (VOWELS.has(symbols.at(-1)) || SYMBOLS.includes(symbols.at(-1)) && (SYMBOLS.indexOf(symbols.at(-1))>=22)) {
+      if (SYMBOLS.indexOf(symbols.at(-1)) >= 11) {
         symbols.push("<sp>"); weights.push(0);
       }
       for (const phone of word) {
