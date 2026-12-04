@@ -35,11 +35,14 @@ jobs:
           print("pieces:",tok.get("id_to_piece",[])[:80])
           print("atomic tags:",list(tok.get("atomic_anchor_t5_ids",{}).keys()))
           js=open('/tmp/alpa-sense-app.js').read()
+          import re
           print("===== FRONTEND JS SIZE =====",len(js))
-          for term in ["src_features","frontend_fingerprint","feature_dim","featureVector","features","phonemize","symbols"]:
+          print("===== FRONTEND IMPORTS =====",re.findall(r'(?:from|import)\\s*["\\']([^"\\']+)["\\']',js)[:100])
+          print("===== FRONTEND HEAD =====",js[:5000])
+          for term in ["function encode","const encode","function phonemeProfile","function buildFeatures","src_features","features[i]","guru"]:
               pos=js.find(term)
               print("===== JS TERM",term,"AT",pos,"=====")
-              if pos>=0: print(js[max(0,pos-800):pos+2400])
+              if pos>=0: print(js[max(0,pos-500):pos+1800])
           PY
       - run: npm install
       - run: npm test
