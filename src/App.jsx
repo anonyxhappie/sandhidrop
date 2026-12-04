@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, AudioLines, BookOpen, Check, ChevronDown, CircleHelp, Download, FileText, Headphones, Moon, Play, Radio, RotateCcw, Share2, Sparkles, Sun, Upload, Volume2, WandSparkles, Wifi, WifiOff } from 'lucide-react';
-import { modelAssets, modelRuntime } from './modelRuntime';
+import { modelRuntime } from './modelRuntime';
+import { analyzeSanskrit, getDailyChallenge } from './sanskritEngine';
 
 const samples = [
   { label: 'A familiar invocation', text: 'वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ। निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा॥' },
@@ -15,9 +16,8 @@ function App() {
   const [text, setText] = useState(samples[0].text);
   const [dark, setDark] = useState(true);
   const [voice, setVoice] = useState('male');
-  const [senseState, setSenseState] = useState('idle');
-  const [ttsState, setTtsState] = useState('idle');
-  const [progress, setProgress] = useState({ sense: null, tts: null });
+   const [ttsState, setTtsState] = useState('idle');
+  const [progress, setProgress] = useState({ tts: null });
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [challenge, setChallenge] = useState(false);
@@ -27,28 +27,32 @@ function App() {
   const fileRef = useRef(null);
   const offline = typeof navigator !== 'undefined' && !navigator.onLine;
   const chars = useMemo(() => text.trim().length, [text]);
+  const dailyChallenge = useMemo(() => getDailyChallenge(), []);
 
-  async function loadModel(kind) {
-    setError('');
-    const setState = kind === 'sense' ? setSenseState : setTtsState;
-    setState('loading');
-    try {
-      const loader = kind === 'sense' ? modelRuntime.loadSense : modelRuntime.loadTts;
-      await loader.call(modelRuntime, p => setProgress(v => ({ ...v, [kind]: p })));
-      setState('ready');
-    } catch (e) { setState('error'); setError(e.message); }
-  }
   function decode() {
     if (!text.trim()) return;
     setError('');
-    setResult({ original: text.trim(), split: splitPreview(text), meaning: null, details: null, mode: 'preview' });
-    if (senseState !== 'ready') setError('This is a typographic preview only. Load Alpa-Sense to enable model decoding; model preprocessing is not yet connected.');
-    else modelRuntime.decode(text.trim()).catch(e => setError(e.message));
+    const analysis = analyzeSanskrit(text.trim());
+    setResult({
+      original: text.trim(),
+      split: analysis.parts.join(' · '),
+      meaning: analysis.meaning,
+      details: analysis.rules,
+      mode: analysis.supported ? 'verified-reference' : 'limited'
+    });
+    setShowDetails(false);
   }
   async function chant() {
+    if (!text.trim()) return;
     setError('');
-    if (ttsState !== 'ready') { await loadModel('tts'); return; }
-    try { await modelRuntime.speak(text, voice); } catch (e) { setError(e.message); }
+    setTtsState('loading');
+    try {
+      await modelRuntime.speak(text.trim(), voice, p => setProgress(v => ({ ...v, tts: p })));
+      setTtsState('ready');
+    } catch (e) {
+      setTtsState('error');
+      setError(e.message);
+    }
   }
   function onDrop(e) {
     e.preventDefault();
@@ -66,8 +70,8 @@ function App() {
     ctx.strokeStyle = '#d9a85d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(92, 780); ctx.lineTo(988, 780); ctx.stroke();
     ctx.fillStyle = '#e8b86b'; ctx.font = '600 26px sans-serif'; ctx.fillText('THE SOUND-BY-SOUND VIEW', 92, 860);
     ctx.fillStyle = '#fff8e9'; ctx.font = '500 46px serif'; wrap(ctx, result?.split || splitPreview(text), 92, 960, 890, 74);
-    ctx.fillStyle = '#d6d2d1'; ctx.font = '32px sans-serif'; ctx.fillText('Meaning appears here after Alpa-Sense is connected.', 92, 1450);
-    ctx.fillStyle = '#e8b86b'; ctx.font = '26px sans-serif'; ctx.fillText('Decoded with Sandhi Drop  •  Alpa-Sense', 92, 1790);
+    ctx.fillStyle = '#d6d2d1'; ctx.font = '32px sans-serif'; wrap(ctx, result?.meaning || 'Explore Sanskrit with Sandhi Drop', 92, 1450, 890, 48);
+    ctx.fillStyle = '#e8b86b'; ctx.font = '26px sans-serif'; ctx.fillText('Explored with Sandhi Drop', 92, 1790);
     const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
     const file = new File([blob], 'sandhi-drop-card.png', { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], title: 'Sandhi Drop' });
@@ -101,39 +105,38 @@ function App() {
       <button className="decode-btn" onClick={decode} disabled={!text.trim()}><WandSparkles size={17}/> Unfold this verse <ArrowDown size={16}/></button>
     </section>
     {result && <section className="results" aria-live="polite">
-      <div className="section-heading"><div><span className="step-label">02 / THE REVEAL</span><h2>Listen to the sounds</h2></div><span className="preview-tag">PREVIEW</span></div>
+      <div className="section-heading"><div><span className="step-label">02 / THE REVEAL</span><h2>Listen to the sounds</h2></div><span className="preview-tag">{result.mode === 'verified-reference' ? 'REFERENCE ANALYSIS' : 'LIMITED COVERAGE'}</span></div>
       <article className="result-card">
         <div className="result-meta"><span>ORIGINAL VERSE</span><span className="result-spark"><Sparkles size={14}/></span></div>
         <p className="verse original">{result.original}</p>
         <div className="gold-rule"/>
-        <div className="result-meta"><span>SOUND-BY-SOUND</span><span className="result-spark">✳</span></div>
+        <div className="result-meta"><span>SEGMENTATION</span><span className="result-spark">✳</span></div>
         <p className="verse split">{result.split.split(' ').map((part,i)=><span key={i} style={{'--i':i}}>{part}{' '}</span>)}</p>
-        <div className="meaning-panel"><span className="meaning-label"><BookOpen size={14}/> THE MEANING</span><p>Meaning will appear here when the Alpa-Sense inference adapter is connected.</p></div>
+        <div className="meaning-panel"><span className="meaning-label"><BookOpen size={14}/> THE MEANING</span><p>{result.meaning}</p></div>
         <button className="details-toggle" onClick={() => setShowDetails(!showDetails)}>Pāṇinian breakdown <ChevronDown size={15}/></button>
-        {showDetails && <p className="details-copy">The full grammatical analysis is intentionally withheld until Alpa-Sense tokenisation and structured output are integrated. This preview does not infer grammatical rules from punctuation.</p>}
+        {showDetails && <ul className="details-copy">{result.details.map((rule,i)=><li key={i}>{rule}</li>)}</ul>}
       </article>
       <div className="action-row">
         <div className="voice-control"><Headphones size={16}/><select value={voice} onChange={e=>setVoice(e.target.value)}><option value="male">Male voice</option><option value="female">Female voice</option></select></div>
-        <button className="secondary-btn" onClick={chant}><Volume2 size={16}/> {ttsState==='loading'?'Loading…':'Chant'}</button>
+        <button className="secondary-btn" onClick={chant}><Volume2 size={16}/> {ttsState==='loading'?'Preparing…':'Speak verse'}</button>
         <button className="secondary-btn share-btn" onClick={shareCard}><Share2 size={16}/> Share card</button>
       </div>
     </section>}
     <section className="models">
       <div className="section-heading"><div><span className="step-label">ON-DEVICE ENGINE</span><h2>Your Sanskrit stays yours.</h2></div><span className="offline-pill"><WifiOff size={13}/> OFFLINE AFTER DOWNLOAD</span></div>
-      <p className="models-copy">Download each small model once. After it is cached, inference can run without a network connection.</p>
+      <p className="models-copy">Alpa v0.2 generates Sanskrit speech locally in your browser. Download the model once; its weights are stored on this device.</p>
       <div className="model-list">
-        <ModelRow title="Alpa-Sense" subtitle="Sandhi · meaning · morphology" state={senseState} progress={progress.sense} onLoad={()=>loadModel('sense')} />
-        <ModelRow title="Alpa TTS" subtitle="Sanskrit voice · male / female" state={ttsState} progress={progress.tts} onLoad={()=>loadModel('tts')} />
+         <ModelRow title="Alpa TTS v0.2" subtitle="On-device Sanskrit speech · male / female" state={ttsState} progress={progress.tts} onLoad={chant} />
       </div>
-      <p className="model-foot">Model weights are fetched from Hugging Face and cached on this device. The model graph is not yet a complete inference pipeline: tokenizer, text reader and output mapping still need to be integrated. No text is sent to a server by this app.</p>
+      <p className="model-foot">Speech uses the Alpa v0.2 ONNX graph and a browser-side port of its Sanskrit phonemizer. The model is Apache-2.0 licensed. Text is processed in this browser and is not sent to a server. First-time setup requires a network connection; browser storage may be evicted by the operating system.</p>
     </section>
     <section className="challenge">
-      <div className="challenge-icon">✺</div><div className="challenge-content"><span className="step-label">A LITTLE DAILY PRACTICE</span><h2>Daily challenge</h2><p>Test your sandhi intuition with a verse from the epics.</p>
+      <div className="challenge-icon">✺</div><div className="challenge-content"><span className="step-label">A LITTLE DAILY PRACTICE</span><h2>Daily challenge</h2><p>One focused sandhi exercise, rotating by calendar day.</p>
       <button className="challenge-toggle" onClick={()=>{setChallenge(!challenge);setRevealed(false);setGuess('');}}>{challenge?'Close challenge':'Try today’s challenge'} <ArrowUpRight size={14}/></button>
-      {challenge && <div className="challenge-box"><span className="challenge-kicker">TODAY’S VERSE · BHAGAVAD GĪTĀ</span><p className="verse">कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।</p><textarea value={guess} onChange={e=>setGuess(e.target.value)} placeholder="Write your proposed split…" /><button className="secondary-btn" onClick={()=>setRevealed(true)}>Reveal answer</button>{revealed&&<p className="challenge-answer">कर्मणि एव अधिकारः ते · मा फलेषु कदाचन</p>}</div>}
+      {challenge && <div className="challenge-box"><span className="challenge-kicker">TODAY’S SANDHI · DAILY PRACTICE</span><p className="verse">{dailyChallenge.text}</p><textarea value={guess} onChange={e=>setGuess(e.target.value)} placeholder="Write your proposed split…" /><button className="secondary-btn" onClick={()=>setRevealed(true)}>Reveal answer</button>{revealed&&<div className="challenge-answer"><p>{dailyChallenge.answer}</p><small>{dailyChallenge.rule}</small></div>}</div>}
       </div>
     </section>
-    <footer><span className="footer-brand">स sandhi drop</span><span>Made for the love of language.</span><a href="https://huggingface.co/77ethers/alpa-sense" target="_blank" rel="noreferrer">Model details ↗</a></footer>
+    <footer><span className="footer-brand">स sandhi drop</span><span>Made for the love of language.</span><a href="https://huggingface.co/77ethers/alpa" target="_blank" rel="noreferrer">Alpa model details ↗</a></footer>
     {error && <div className="toast" role="status"><CircleHelp size={16}/>{error}<button onClick={()=>setError('')}>×</button></div>}
   </main>;
 }
