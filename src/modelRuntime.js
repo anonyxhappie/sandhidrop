@@ -5,6 +5,8 @@ const CACHE_NAME = 'sandhi-drop-models-v2';
 const TTS_URL = 'https://huggingface.co/77ethers/alpa/resolve/main/onnx/alpa-v0.2.onnx';
 const TTS_CONFIG_URL = 'https://huggingface.co/77ethers/alpa/resolve/main/onnx/alpa-v0.2.json';
 const ORT_CDN = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.21.0/dist/';
+const ORT_WASM_URL = `${ORT_CDN}ort-wasm-simd-threaded.wasm`;
+let wasmObjectUrl = null;
 ort.env.wasm.numThreads = 1;
 ort.env.wasm.wasmPaths = ORT_CDN;
 
@@ -53,6 +55,11 @@ export class ModelRuntime {
         cachedBytes(TTS_CONFIG_URL)
       ]);
       this.ttsConfig = JSON.parse(new TextDecoder().decode(configBytes));
+      if (!wasmObjectUrl) {
+        const wasmBytes = await cachedBytes(ORT_WASM_URL, onProgress);
+        wasmObjectUrl = URL.createObjectURL(new Blob([wasmBytes], { type: 'application/wasm' }));
+        ort.env.wasm.wasmPaths = { wasm: wasmObjectUrl };
+      }
       if (this.ttsConfig.model !== 'alpa-v0.2' || this.ttsConfig.frontend_fingerprint !== '605680d636eba1c6b48119392b97d43de2b71f8abfc52ead230d0f2074ef69f2') {
         throw new Error('Alpa model/frontend version mismatch. Refusing to synthesize with an incompatible phoneme table.');
       }
