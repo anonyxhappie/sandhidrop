@@ -21,3 +21,11 @@ Alpa v0.2 model weights and its browser phoneme reader are published by 77ethers
 - ONNX metadata: https://huggingface.co/77ethers/alpa/blob/main/onnx/alpa-v0.2.json
 
 The browser frontend in `src/alpaText.js` is an independent JavaScript port of the published Sanskrit phonemizer. The model and frontend are not endorsed by the Sandhi Drop maintainers.
+
+## Alpa-Sense v0.3
+
+- Model repository: https://huggingface.co/77ethers/alpa-sense
+- Model licence: Apache-2.0 (as declared by the Hugging Face model card)
+- Model version: v0.3 INT8 encoder and decoder-step ONNX graphs, plus tokenizer metadata
+- Browser frontend reference: https://alpa.blog/sense/
+- The app includes an adapted local frontend, tokenizer decoder, output parser and Web Worker runtime based on the published Alpa-Sense browser implementation. The upstream model and frontend remain attributable to 77ethers.
