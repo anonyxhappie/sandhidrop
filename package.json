@@ -4,10 +4,11 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
+    "dev": "npm run copy:ort && vite",
+    "build": "npm run copy:ort && vite build",
     "preview": "vite preview",
-    "test": "node --test"
+    "test": "node --test",
+    "copy:ort": "node scripts/copy-ort-wasm.mjs"
   },
   "dependencies": {
     "onnxruntime-web": "1.21.0",
