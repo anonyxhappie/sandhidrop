@@ -12,12 +12,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
       - name: Inspect Alpa-Sense v0.3 model contract
         shell: bash
         run: |
           set -e
           base='https://huggingface.co/77ethers/alpa-sense/resolve/main'
-          curl -fsSL "$base/README.md" -o /tmp/alpa-sense-README.md
+          curl --retry 2 --connect-timeout 20 --max-time 240 -fsSL "$base/README.md" -o /tmp/alpa-sense-README.md
           curl -fsSL "$base/config.json" -o /tmp/alpa-sense-config.json
           curl -fsSL "$base/onnx/v0.3/meta.json" -o /tmp/alpa-sense-meta.json
           curl -fsSL "$base/onnx/v0.3/tokenizer.json" -o /tmp/alpa-sense-tokenizer.json
