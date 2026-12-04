@@ -111,7 +111,7 @@ function App() {
         <p className="verse original">{result.original}</p>
         <div className="gold-rule"/>
         <div className="result-meta"><span>SEGMENTATION</span><span className="result-spark">✳</span></div>
-        <p className="verse split">{result.split.split(' ').map((part,i)=><span key={i} style={{'--i':i}}>{part}{' '}</span>)}</p>
+        <p className="verse split">{result.split.split(' · ').map((part,i)=><span key={i} style={{'--i':i}}>{i > 0 ? ' · ' : ''}{part}</span>)}</p>
         <div className="meaning-panel"><span className="meaning-label"><BookOpen size={14}/> THE MEANING</span><p>{result.meaning}</p></div>
         <button className="details-toggle" onClick={() => setShowDetails(!showDetails)}>Pāṇinian breakdown <ChevronDown size={15}/></button>
         {showDetails && <ul className="details-copy">{result.details.map((rule,i)=><li key={i}>{rule}</li>)}</ul>}
