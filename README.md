@@ -1,6 +1,6 @@
 # Sandhi Drop
 
-A mobile-first, installable Sanskrit PWA. Verse text stays in the browser. The app shell, Sanskrit reference analysis, Alpa v0.2 speech model, model metadata and ONNX WebAssembly runtime are cached locally for repeat/offline use.
+A mobile-first, installable Sanskrit PWA. Verse text stays in the browser. The app shell and bundled ONNX WebAssembly runtime are cached by the service worker; Alpa v0.2 model weights and metadata are cached locally for repeat/offline use.
 
 ## Run locally
 
@@ -53,7 +53,7 @@ Every push to `main` runs the test suite, builds the app, uploads `dist/`, and d
 ## Privacy and offline behaviour
 
 - Verse text is not sent to a server.
-- The Alpa model and ONNX WebAssembly binary are fetched on first use and cached in browser Cache Storage.
+- The Alpa model and metadata are fetched on first use and cached in browser Cache Storage. The ONNX WebAssembly runtime is bundled with the Vite build and cached as a same-origin app asset.
 - The PWA shell and same-origin build assets are cached by the service worker.
 - First installation/model download requires an internet connection.
 - Browser storage can be evicted by the operating system; offline availability should be checked on target devices.
