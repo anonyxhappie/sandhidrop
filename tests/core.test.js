@@ -25,7 +25,7 @@ test('curated Gita verse returns a sourced local reference analysis', () => {
 
 test('unknown Sanskrit input is never given an invented translation', () => {
   const result = analyzeSanskrit('अपरिचितं पद्यम्');
-  assert.equal(result.supported, false);
+  assert.equal(result.supported, false, JSON.stringify(result));
   assert.match(result.meaning, /not available/);
   assert.deepEqual(result.parts, ['अपरिचितं', 'पद्यम्']);
 });
