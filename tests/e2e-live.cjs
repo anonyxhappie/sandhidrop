@@ -1,8 +1,12 @@
 const { chromium } = require('/tmp/sandhi-e2e/node_modules/playwright');
 const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { setTimeout: delay } = require('node:timers/promises');
 
 (async () => {
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1'], { stdio: 'inherit' });
+  const base = 'http://127.0.0.1:4173/sandhidrop/';
   const context = await browser.newContext();
   const page = await context.newPage();
   page.setDefaultTimeout(300000);
@@ -10,7 +14,6 @@ const assert = require('node:assert/strict');
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
 
-  const base = process.env.SANDHI_DROP_URL || 'https://heyakshay.in/sandhidrop/';
   const verse = 'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।';
   const waitForSense = async () => {
     await page.waitForFunction(() => {
@@ -25,7 +28,14 @@ const assert = require('node:assert/strict');
   };
 
   try {
-    console.log('Opening live Sandhi Drop:', base);
+    console.log('Starting production preview:', base);
+    const deadline = Date.now() + 60000;
+    let started = false;
+    while (Date.now() < deadline) {
+      try { const response = await fetch(base); if (response.ok) { started = true; break; } } catch {}
+      await delay(500);
+    }
+    if (!started) throw new Error('Vite preview server did not start');
     await page.goto(base, { waitUntil: 'domcontentloaded' });
     await page.locator('textarea').fill(verse);
     await page.locator('.decode-btn').click();
@@ -59,5 +69,6 @@ const assert = require('node:assert/strict');
   } finally {
     await context.close();
     await browser.close();
+    server.kill('SIGTERM');
   }
 })().catch(error => { console.error(error); process.exit(1); });
