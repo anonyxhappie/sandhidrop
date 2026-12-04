@@ -2,7 +2,7 @@
 
 ## Sanskrit frequency vocabulary
 
-`src/sanskritVocab.json` is derived from the vocabulary in the `hemanth/sanskrit-tokenizer` project:
+`src/sanskritVocab.js` is derived from the vocabulary in the `hemanth/sanskrit-tokenizer` project:
 
 - Source: https://github.com/hemanth/sanskrit-tokenizer
 - Upstream file: `src/sanskrit_tokenizer/vocab.py`
