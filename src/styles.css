@@ -11,3 +11,7 @@ footer{max-width:680px;margin:auto;border-top:1px solid var(--line);padding:22px
 @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@keyframes pop{from{opacity:0;transform:translateY(9px) scale(.97)}to{opacity:1;transform:none}}
 @media(max-width:560px){.app{padding:0 18px 25px}.topbar{height:65px}.privacy{font-size:8px}.hero{padding:57px 0 45px}.hero h1{font-size:53px}.workspace,.results,.models{margin-bottom:52px}.section-heading h2{font-size:19px}.input-card{padding:15px}.input-card textarea{font-size:19px;height:125px}.samples{gap:6px}.samples>span{width:100%;margin-bottom:3px}.result-card{padding:19px 17px}.original,.split{font-size:19px}.action-row{flex-wrap:wrap}.voice-control{flex:1}.secondary-btn{flex:1}.share-btn{margin:0}.challenge{padding:18px;gap:12px}footer{gap:10px;flex-wrap:wrap}footer span:nth-child(2){order:3;width:100%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
+
+.sound-breakdown{margin:18px 0 6px;padding:16px 0 4px;border-top:1px solid var(--line)}
+.sound-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.sound-chips span{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:7px 9px;border:1px solid var(--line);border-radius:9px;background:var(--surface-2);color:var(--text);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;animation:word-in .35s both;animation-delay:calc(var(--i)*18ms)}
