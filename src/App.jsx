@@ -2,7 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, AudioLines, BookOpen, Check, ChevronDown, CircleHelp, Download, FileText, Headphones, Moon, Play, Radio, RotateCcw, Share2, Sparkles, Sun, Upload, Volume2, WandSparkles, Wifi, WifiOff } from 'lucide-react';
 import { modelRuntime } from './modelRuntime';
 import { analyzeSanskrit, getDailyChallenge } from './sanskritEngine';
-import { phonemizeSanskrit } from './alpaText';
+import { SenseEngine } from './alpaSenseRuntime';
+import { encode as encodeSense, phonemeProfile, slp1ToDevanagari } from './alpaSenseFrontend';
+import { parseCot, formatMorphBadges, parseSamasa, lookupSymbolicReferences, SEMANTIC_TYPE_INFO } from './alpaSenseParser';
 
 const samples = [
   { label: 'A familiar invocation', text: 'वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ। निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा॥' },
@@ -19,6 +21,11 @@ function App() {
   const [voice, setVoice] = useState('male');
    const [ttsState, setTtsState] = useState('idle');
   const [progress, setProgress] = useState({ tts: null });
+  const [senseState, setSenseState] = useState('idle');
+  const [senseProgress, setSenseProgress] = useState({ loaded: 0, total: 0 });
+  const [analysisBusy, setAnalysisBusy] = useState(false);
+  const senseRef = useRef(null);
+  const senseLoadRef = useRef(null);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
   const [challenge, setChallenge] = useState(false);
@@ -30,23 +37,134 @@ function App() {
   const chars = useMemo(() => text.trim().length, [text]);
   const dailyChallenge = useMemo(() => getDailyChallenge(), []);
 
-  function decode() {
-    if (!text.trim()) return;
-    setError('');
-    const analysis = analyzeSanskrit(text.trim());
-    let sounds = [];
-    try {
-      sounds = phonemizeSanskrit(text.trim()).symbols.filter(symbol => !['<bos>','<eos>','<sp>',',','?','!','|','||','<yati>'].includes(symbol));
-    } catch {}
-    setResult({
-      original: text.trim(),
-      split: analysis.parts.join(' · '),
-      sounds,
-      meaning: analysis.meaning,
-      details: analysis.rules,
-      mode: analysis.kind
+  function getSenseEngine() {
+    if (!senseRef.current) senseRef.current = new SenseEngine();
+    return senseRef.current;
+  }
+  async function loadSense() {
+    const engine = getSenseEngine();
+    if (engine.state === 'ready') { setSenseState('ready'); return; }
+    if (senseLoadRef.current) return senseLoadRef.current;
+    setSenseState('loading');
+    const promise = new Promise((resolve, reject) => {
+      const onProgress = event => setSenseProgress({ loaded: event.detail.loaded, total: event.detail.total });
+      const cleanup = () => {
+        engine.removeEventListener('progress', onProgress);
+        engine.removeEventListener('ready', onReady);
+        engine.removeEventListener('error', onError);
+      };
+      const onReady = event => { cleanup(); setSenseState('ready'); resolve(event.detail); };
+      const onError = event => { cleanup(); setSenseState('error'); reject(new Error(event.detail.message || 'Alpa-Sense failed to load')); };
+      engine.addEventListener('progress', onProgress);
+      engine.addEventListener('ready', onReady, { once: true });
+      engine.addEventListener('error', onError, { once: true });
+      engine.load();
     });
+    senseLoadRef.current = promise;
+    try { return await promise; }
+    finally { senseLoadRef.current = null; }
+  }
+  function presentWord(word) {
+    return {
+      ...word,
+      surfaceDev: slp1ToDevanagari(word.surface || ''),
+      semanticInfo: SEMANTIC_TYPE_INFO[word.type] || null,
+      morphBadges: formatMorphBadges(word.morph || ''),
+      samasaInfo: parseSamasa(word.samasa || ''),
+      isLowConfidence: word.low_conf === '1' || word.low_conf === 'true'
+    };
+  }
+  async function decode() {
+    if (!text.trim() || analysisBusy) return;
+    const input = text.trim();
+    setError('');
+    setAnalysisBusy(true);
     setShowDetails(false);
+    const local = analyzeSanskrit(input);
+    let encoded;
+    try { encoded = encodeSense(input); }
+    catch (e) { setError(e.message); setAnalysisBusy(false); return; }
+    const sounds = encoded.symbols.map((symbol, index) => {
+      const profile = phonemeProfile(symbol);
+      return profile ? { ...profile, guru: Boolean(encoded.features[index]?.[18]), wordEdge: Boolean(encoded.features[index]?.[19]) } : null;
+    }).filter(Boolean);
+    const seenSounds = new Set();
+    const soundProfiles = sounds.filter(sound => {
+      if (seenSounds.has(sound.symbol)) return false;
+      seenSounds.add(sound.symbol);
+      return true;
+    });
+    setResult({
+      original: input,
+      split: local.parts.join(' · '),
+      sounds,
+      soundProfiles,
+      meaning: 'Loading Alpa-Sense v0.3…',
+      details: [],
+      words: [],
+      references: null,
+      mode: 'loading',
+      streaming: true
+    });
+    try {
+      await loadSense();
+      const engine = getSenseEngine();
+      const { promise } = engine.analyze(encoded.ids, encoded.features, {
+        maxNewTokens: 512,
+        onToken: data => {
+          const parsed = parseCot(data.text);
+          setResult(previous => previous ? ({
+            ...previous,
+            meaning: parsed.phraseSense || previous.meaning,
+            split: parsed.sandhiWords.length ? parsed.sandhiWords.map(slp1ToDevanagari).join(' · ') : previous.split,
+            words: parsed.words.length ? parsed.words.map(presentWord) : previous.words,
+            raw: data.text,
+            mode: 'alpa-sense-v0.3',
+            streaming: true
+          }) : previous);
+        }
+      });
+      const done = await promise;
+      const parsed = parseCot(done.text);
+      const words = parsed.words.map(presentWord);
+      const references = lookupSymbolicReferences(parsed);
+      const details = [
+        'Alpa-Sense v0.3 · ' + done.tokens + ' generated tokens · ' + Math.round(done.decMs) + ' ms decoder time.'
+      ];
+      if (encoded.unknown.length) details.push('Unrecognized input symbols: ' + encoded.unknown.join(', '));
+      if (words.some(word => word.isLowConfidence)) details.push('One or more word analyses are marked low-confidence; review those entries.');
+      setResult({
+        original: input,
+        split: parsed.sandhiWords.length ? parsed.sandhiWords.map(slp1ToDevanagari).join(' · ') : local.parts.join(' · '),
+        sounds,
+        soundProfiles,
+        meaning: parsed.phraseSense || local.meaning,
+        details,
+        words,
+        references,
+        mode: 'alpa-sense-v0.3',
+        streaming: false,
+        raw: done.text
+      });
+      setSenseState('ready');
+    } catch (e) {
+      setResult({
+        original: input,
+        split: local.parts.join(' · '),
+        sounds,
+        soundProfiles,
+        meaning: local.meaning,
+        details: [...local.rules, 'Alpa-Sense fallback: ' + e.message],
+        words: [],
+        references: null,
+        mode: 'local-fallback',
+        streaming: false
+      });
+      setSenseState('error');
+      setError('Alpa-Sense could not run. Showing local dictionary candidates instead. ' + e.message);
+    } finally {
+      setAnalysisBusy(false);
+    }
   }
   async function loadTts() {
     setError('');
@@ -119,10 +237,10 @@ function App() {
         <div className="input-bottom"><span><Upload size={14}/> Paste or drop a text file</span><button onClick={() => fileRef.current?.click()}>Browse file <ArrowUpRight size={14}/></button><input ref={fileRef} type="file" accept=".txt,.md,text/plain" hidden onChange={e => { const f=e.target.files?.[0]; if(f){const r=new FileReader();r.onload=()=>setText(String(r.result||''));r.readAsText(f);}}}/></div>
       </div>
       <div className="samples"><span>TRY A VERSE</span>{samples.map(s => <button key={s.label} onClick={() => setText(s.text)}>{s.label}</button>)}</div>
-      <button className="decode-btn" onClick={decode} disabled={!text.trim()}><WandSparkles size={17}/> Unfold this verse <ArrowDown size={16}/></button>
+      <button className="decode-btn" onClick={decode} disabled={!text.trim() || analysisBusy}><WandSparkles size={17}/> {analysisBusy ? 'Analysing with Alpa-Sense…' : 'Unfold this verse'} <ArrowDown size={16}/></button>
     </section>
     {result && <section className="results" aria-live="polite">
-      <div className="section-heading"><div><span className="step-label">02 / THE REVEAL</span><h2>Listen to the sounds</h2></div><span className="preview-tag">{result.mode === 'curated' ? 'REFERENCE ANALYSIS' : result.mode === 'dictionary-candidate' ? 'DICTIONARY CANDIDATE' : 'LIMITED COVERAGE'}</span></div>
+      <div className="section-heading"><div><span className="step-label">02 / THE REVEAL</span><h2>Listen to the sounds</h2></div><span className="preview-tag">{result.mode === 'alpa-sense-v0.3' ? 'ALPA-SENSE v0.3' : result.mode === 'loading' ? 'RUNNING ALPA-SENSE' : result.mode === 'local-fallback' ? 'LOCAL FALLBACK' : 'LIMITED COVERAGE'}</span></div>
       <article className="result-card">
         <div className="meaning-panel"><span className="meaning-label"><BookOpen size={14}/> THE MEANING</span><p>{result.meaning}</p></div>
         <div className="result-meta"><span>ORIGINAL VERSE</span><span className="result-spark"><Sparkles size={14}/></span></div>
@@ -130,7 +248,7 @@ function App() {
         <div className="gold-rule"/>
         <div className="result-meta"><span>SEGMENTATION</span><span className="result-spark">✳</span></div>
         <p className="verse split">{result.split.split(' · ').map((part,i)=><span key={i} style={{'--i':i}}>{i > 0 ? ' · ' : ''}{part}</span>)}</p>
-        {result.sounds?.length > 0 && <div className="sound-breakdown"><span className="meaning-label">SOUND-BY-SOUND · ALPA PHONEME TOKENS</span><div className="sound-chips">{result.sounds.map((sound,i)=><span key={i} style={{'--i':i}}>{sound}</span>)}</div></div>}
+        {result.sounds?.length > 0 && <div className="sound-breakdown"><span className="meaning-label">SOUND-BY-SOUND · ALPA PHONEME TOKENS</span><div className="sound-chips">{result.sounds.map((sound,i)=><span key={i} style={{'--i':i}}><b>{sound.deva}</b><small>{sound.iast}</small></span>)}</div></div>}
         <button className="details-toggle" onClick={() => setShowDetails(!showDetails)}>Pāṇinian breakdown <ChevronDown size={15}/></button>
         {showDetails && <ul className="details-copy">{result.details.map((rule,i)=><li key={i}>{rule}</li>)}</ul>}
       </article>
