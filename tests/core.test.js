@@ -60,13 +60,13 @@ test('Alpa-Sense frontend produces 62-symbol IDs and 20-channel aligned features
 
 test('Alpa-Sense phoneme profiles expose Pāṇinian articulation classes', () => {
   const profile = phonemeProfile('k');
-  assert.equal(profile.deva, 'क');
+  assert.equal(profile.deva, 'क्');
   assert.ok(profile.sthana.length > 0);
   assert.ok(profile.abhyantara.length > 0);
 });
 
 test('Alpa-Sense Atomic output parser extracts sense-first structure', () => {
-  const parsed = parseCot('<sandhi> karma + eva\\n<phrase_sense>Action alone.\\n<word>karma\\n<type>yaugika\\n<sense>action\\n</word>');
+  const parsed = parseCot('<sandhi> karma + eva\n<phrase_sense>Action alone.\n<word>karma\n<type>yaugika\n<sense>action\n</word>');
   assert.deepEqual(parsed.sandhiWords, ['karma', 'eva']);
   assert.equal(parsed.phraseSense, 'Action alone.');
   assert.equal(parsed.words[0].surface, 'karma');
@@ -74,5 +74,5 @@ test('Alpa-Sense Atomic output parser extracts sense-first structure', () => {
 });
 
 test('SLP1 output converts back to Devanagari', () => {
-  assert.equal(slp1ToDevanagari('karmani'), 'कर्मणि');
+  assert.equal(slp1ToDevanagari('karmaRi'), 'कर्मणि');
 });
