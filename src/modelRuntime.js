@@ -1,4 +1,4 @@
-import * as ort from 'onnxruntime-web';
+import * as ort from 'onnxruntime-web/wasm';
 import { phonemizeSanskrit } from './alpaText';
 
 const CACHE_NAME = 'sandhi-drop-models-v2';
