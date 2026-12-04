@@ -4,7 +4,7 @@
 export class SenseEngine extends EventTarget {
   constructor() {
     super();
-    this.worker = new Worker(new URL("./sense-worker.js?v=ac8262ae", import.meta.url));
+    this.worker = new Worker(new URL("./sense-worker.js", import.meta.url), { type: "module" });
     this.state = "idle"; // idle | loading | ready | failed
     this.info = null;
     this.nextId = 1;
