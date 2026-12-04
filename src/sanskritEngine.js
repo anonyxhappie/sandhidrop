@@ -100,7 +100,7 @@ function score(parts){
 }
 function splitSandhi(word){
   if(word.length<=5)return null;
-  const viable=generate(word).filter(c=>c.parts.length<=3&&c.parts.every(p=>p.length>=3));
+  const viable=generate(word).filter(c=>c.parts.length===2&&c.parts.every(p=>p.length>=3&&vocab[p.toLowerCase()]));
   if(!viable.length)return null;
   viable.sort((a,b)=>score(b.parts)-score(a.parts));
   return score(viable[0].parts)>score([word])?viable[0]:null;
@@ -116,14 +116,14 @@ function splitCompound(word){
       const part=word.slice(offset,end),freq=vocab[part.toLowerCase()]||0;
       if(!freq)continue;
       const tail=walk(end);if(!tail)continue;
-      const parts=[part,...tail.parts];if(parts.length>3)continue;
+      const parts=[part,...tail.parts];if(parts.length>2)continue;
       const value=20+Math.log(freq+1)*3+tail.score-16;
       if(!best||value>best.score)best={parts,score:value};
     }
     memo.set(offset,best);return best;
   }
   const best=walk(0);
-  return best&&best.parts.length>=2&&best.parts.every(p=>p.length>=3)?{parts:best.parts,rules:["dictionary compound segmentation"]}:null;
+  return best&&best.parts.length===2&&best.parts.every(p=>p.length>=3)?{parts:best.parts,rules:["dictionary compound segmentation"]}:null;
 }
 
 const curated=[
