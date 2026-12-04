@@ -2,8 +2,6 @@ name: Build PWA
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '*/5 * * * *'
   pull_request:
     branches: [main]
 jobs:
