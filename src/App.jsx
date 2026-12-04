@@ -68,7 +68,7 @@ function App() {
     ctx.fillStyle = '#e8b86b'; ctx.font = '600 28px sans-serif'; ctx.fillText('S A N D H I   D R O P', 92, 150);
     ctx.fillStyle = '#fff8e9'; ctx.font = '500 64px serif'; wrap(ctx, result?.original || text, 92, 330, 890, 92);
     ctx.strokeStyle = '#d9a85d'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(92, 780); ctx.lineTo(988, 780); ctx.stroke();
-    ctx.fillStyle = '#e8b86b'; ctx.font = '600 26px sans-serif'; ctx.fillText('THE SOUND-BY-SOUND VIEW', 92, 860);
+    ctx.fillStyle = '#e8b86b'; ctx.font = '600 26px sans-serif'; ctx.fillText('THE SEGMENTED READING', 92, 860);
     ctx.fillStyle = '#fff8e9'; ctx.font = '500 46px serif'; wrap(ctx, result?.split || splitPreview(text), 92, 960, 890, 74);
     ctx.fillStyle = '#d6d2d1'; ctx.font = '32px sans-serif'; wrap(ctx, result?.meaning || 'Explore Sanskrit with Sandhi Drop', 92, 1450, 890, 48);
     ctx.fillStyle = '#e8b86b'; ctx.font = '26px sans-serif'; ctx.fillText('Explored with Sandhi Drop', 92, 1790);
@@ -107,12 +107,13 @@ function App() {
     {result && <section className="results" aria-live="polite">
       <div className="section-heading"><div><span className="step-label">02 / THE REVEAL</span><h2>Listen to the sounds</h2></div><span className="preview-tag">{result.mode === 'curated' ? 'REFERENCE ANALYSIS' : result.mode === 'dictionary-candidate' ? 'DICTIONARY CANDIDATE' : 'LIMITED COVERAGE'}</span></div>
       <article className="result-card">
+        <div className="meaning-panel"><span className="meaning-label"><BookOpen size={14}/> THE MEANING</span><p>{result.meaning}</p></div>
         <div className="result-meta"><span>ORIGINAL VERSE</span><span className="result-spark"><Sparkles size={14}/></span></div>
         <p className="verse original">{result.original}</p>
         <div className="gold-rule"/>
         <div className="result-meta"><span>SEGMENTATION</span><span className="result-spark">✳</span></div>
         <p className="verse split">{result.split.split(' · ').map((part,i)=><span key={i} style={{'--i':i}}>{i > 0 ? ' · ' : ''}{part}</span>)}</p>
-        <div className="meaning-panel"><span className="meaning-label"><BookOpen size={14}/> THE MEANING</span><p>{result.meaning}</p></div>
+        
         <button className="details-toggle" onClick={() => setShowDetails(!showDetails)}>Pāṇinian breakdown <ChevronDown size={15}/></button>
         {showDetails && <ul className="details-copy">{result.details.map((rule,i)=><li key={i}>{rule}</li>)}</ul>}
       </article>
@@ -128,7 +129,7 @@ function App() {
       <div className="model-list">
          <ModelRow title="Alpa TTS v0.2" subtitle="On-device Sanskrit speech · male / female" state={ttsState} progress={progress.tts} onLoad={chant} />
       </div>
-      <p className="model-foot">Speech uses the Alpa v0.2 ONNX graph and a browser-side port of its Sanskrit phonemizer. The model is Apache-2.0 licensed. Text is processed in this browser and is not sent to a server. First-time setup requires a network connection; browser storage may be evicted by the operating system.</p>
+      <p className="model-foot">Speech uses the Alpa v0.2 ONNX graph and a browser-side port of its Sanskrit phonemizer. Sandhi suggestions use local reverse-sandhi rules and an attributed 8,749-entry frequency vocabulary. The Alpa-Sense model is not included: its original artifact reference could not be verified. Full morphology and general English translation remain incomplete. Verse text is processed in this browser; first-time model setup requires a network connection, and browser storage may be evicted.</p>
     </section>
     <section className="challenge">
       <div className="challenge-icon">✺</div><div className="challenge-content"><span className="step-label">A LITTLE DAILY PRACTICE</span><h2>Daily challenge</h2><p>One focused sandhi exercise, rotating by calendar day.</p>
