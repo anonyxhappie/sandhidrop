@@ -32,6 +32,12 @@ jobs:
           gh_code=$(curl -L -sS -o /tmp/alpa-github-readme.md -w '%{http_code}' --max-time 60 'https://raw.githubusercontent.com/77ethers/Alpa/main/README.md')
           echo "Alpa GitHub README HTTP status: $gh_code"
           if [ "$gh_code" = "200" ]; then head -c 3000 /tmp/alpa-github-readme.md; fi
+          site_code=$(curl -L -sS -o /tmp/alpa-sense-site.html -w '%{http_code}' --max-time 60 'https://alpa.blog/sense/')
+          echo "Alpa live frontend HTTP status: $site_code"
+          if [ "$site_code" = "200" ]; then grep -Eo '<script[^>]+src="[^"]+' /tmp/alpa-sense-site.html | head -20; fi
+          gh_code=$(curl -L -sS -o /tmp/alpa-github-readme.md -w '%{http_code}' --max-time 60 'https://raw.githubusercontent.com/77ethers/Alpa/main/README.md')
+          echo "Alpa GitHub README HTTP status: $gh_code"
+          if [ "$gh_code" = "200" ]; then head -c 3000 /tmp/alpa-github-readme.md; fi
           python -m pip install --quiet onnx==1.19.1
           python - <<'PY'
           import json, onnx
@@ -54,6 +60,8 @@ jobs:
               model=onnx.load(path, load_external_data=False)
               def dims(value):
                   return [d.dim_value if d.dim_value else d.dim_param for d in value.type.tensor_type.shape.dim]
+              def dtype(value):
+                  return onnx.TensorProto.DataType.Name(value.type.tensor_type.elem_type)
               print("===== ONNX "+path+" =====")
               print("inputs:", [(x.name,dtype(x),dims(x)) for x in model.graph.input])
               print("outputs:", [(x.name,dtype(x),dims(x)) for x in model.graph.output])
