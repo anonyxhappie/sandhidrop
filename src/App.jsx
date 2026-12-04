@@ -42,8 +42,19 @@ function App() {
     });
     setShowDetails(false);
   }
+  async function loadTts() {
+    setError('');
+    setTtsState('loading');
+    try {
+      await modelRuntime.loadTts(p => setProgress(v => ({ ...v, tts: p })));
+      setTtsState('ready');
+    } catch (e) {
+      setTtsState('error');
+      setError(e.message);
+    }
+  }
   async function chant() {
-    if (!text.trim()) return;
+    if (!text.trim()) { await loadTts(); return; }
     setError('');
     setTtsState('loading');
     try {
@@ -127,7 +138,7 @@ function App() {
       <div className="section-heading"><div><span className="step-label">ON-DEVICE ENGINE</span><h2>Your Sanskrit stays yours.</h2></div><span className="offline-pill"><WifiOff size={13}/> OFFLINE AFTER DOWNLOAD</span></div>
       <p className="models-copy">Alpa v0.2 generates Sanskrit speech locally in your browser. Download the model once; its weights are stored on this device.</p>
       <div className="model-list">
-         <ModelRow title="Alpa TTS v0.2" subtitle="On-device Sanskrit speech · male / female" state={ttsState} progress={progress.tts} onLoad={chant} />
+         <ModelRow title="Alpa TTS v0.2" subtitle="On-device Sanskrit speech · male / female" state={ttsState} progress={progress.tts} onLoad={loadTts} />
       </div>
       <p className="model-foot">Speech uses the Alpa v0.2 ONNX graph and a browser-side port of its Sanskrit phonemizer. Sandhi suggestions use local reverse-sandhi rules and an attributed 8,749-entry frequency vocabulary. The Alpa-Sense model is not included: its original artifact reference could not be verified. Full morphology and general English translation remain incomplete. Verse text is processed in this browser; first-time model setup requires a network connection, and browser storage may be evicted.</p>
     </section>
