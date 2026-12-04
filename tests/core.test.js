@@ -34,3 +34,9 @@ test('daily challenge is stable for a given calendar day', () => {
   const date = new Date('2026-12-04T12:00:00Z');
   assert.deepEqual(getDailyChallenge(date), getDailyChallenge(date));
 });
+
+test('dictionary compound segmentation can split a known compound', () => {
+  const result = analyzeSanskrit('महाकाय');
+  assert.equal(result.kind, 'dictionary-candidate');
+  assert.deepEqual(result.parts, ['महा', 'काय']);
+});
