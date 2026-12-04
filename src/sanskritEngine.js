@@ -8,7 +8,7 @@ const curated = [
     rules: ["The supplied verse is segmented at lexical and compound boundaries. These boundaries are not all external sandhi operations.", "निर्विघ्नम् is analysed as निर् + विघ्नम् (prefix + noun)."]
   },
   {
-    match: "सत्यमेवजयतेनानृतंसत्येनपन्थाविततodeवयानः",
+    match: "सत्यमेवजयतेनानृतंसत्येनपन्थाविततोदेवयानः",
     parts: ["सत्यम्", "एव", "जयते", "न", "अनृतम्", "सत्येन", "पन्थाः", "विततः", "देवयानः"],
     meaning: "Truth alone triumphs, not falsehood. By truth the path to the divine is laid out.",
     rules: ["सत्यम् + एव → सत्यमेव: word-boundary resolution; the written anusvāra is retained in the joined form.", "न + अनृतम् → नानृतम्: savarṇadīrgha (अ + अ → आ), Pāṇini 6.1.101.", "विततः + देवयानः → विततो देवयानः: visarga sandhi before a voiced consonant."]
