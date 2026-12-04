@@ -36,11 +36,14 @@ jobs:
               print(json.dumps(json.load(open(path)), ensure_ascii=False, indent=2))
           tok=json.load(open('/tmp/alpa-sense-tokenizer.json'))
           print("===== TOKENIZER =====")
-          print("model:", tok.get("model",{}).get("type"))
-          print("vocab size:", len(tok.get("model",{}).get("vocab",{})))
-          print("normalizer:", tok.get("normalizer"))
-          print("pre_tokenizer:", tok.get("pre_tokenizer"))
-          print("post_processor:", tok.get("post_processor"))
+          print("top-level keys:", list(tok.keys()))
+          for key,value in tok.items():
+              if isinstance(value, dict):
+                  print(key, "dict keys:", list(value.keys())[:20], "count:", len(value))
+              elif isinstance(value, list):
+                  print(key, "list count:", len(value), "first entries:", value[:8])
+              else:
+                  print(key, repr(value)[:500])
           for path in ['/tmp/alpa-sense-encoder.onnx','/tmp/alpa-sense-decoder.onnx']:
               model=onnx.load(path, load_external_data=False)
               def dims(value):
