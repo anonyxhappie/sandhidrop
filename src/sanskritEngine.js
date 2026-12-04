@@ -1,4 +1,4 @@
-import vocab from './sanskritVocab.json';
+import vocab from './sanskritVocab.js';
 
 // Reverse-sandhi and compound candidate generator. Lexical candidates are
 // dictionary-scored, not a substitute for full inflectional/syntactic parsing.
