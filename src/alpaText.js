@@ -9,6 +9,7 @@ const SYMBOLS = [
   "p", "b", "m", "y", "r", "l", "v", "S", "z", "s", "h", "M", "H"
 ];
 const ID = new Map(SYMBOLS.map((symbol, index) => [symbol, index]));
+const PHONE_SET = new Set(SYMBOLS.slice(11));
 const INDEPENDENT = Object.fromEntries(Array.from("अआइईउऊऋॠऌॡएऐओऔ", (c, i) => [c, Array.from("aAiIuUfFxXeEoO")[i]]));
 const SIGNS = Object.fromEntries(Array.from("ािीुूृॄॢॣेैोौ", (c, i) => [c, Array.from("AiIuUfFxXeEoO")[i]]));
 const CONSONANTS = Object.fromEntries(Array.from("कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ", (c, i) => [c, Array.from("kKgGNcCjJYwWqQRtTdDnpPbBmyrlvSzshl")[i]]));
@@ -65,8 +66,14 @@ function weigh(phones) {
 
 export function phonemizeSanskrit(input) {
   if (typeof input !== "string" || !input.trim()) throw new Error("Enter Sanskrit text before generating speech.");
-  let text = input.normalize("NFC").replace(/।।/g,"॥").replace(/\|\|/g,"॥");
-  text = text.replace(/\([^)]*\)/g," ").replace(/\s+/g," ").trim();
+  let text = input.normalize("NFC");
+  text = text.replace(/([अआइईउऊऋॠऌॡएऐओऔािीुूृॄॢॣेैोौकखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसहळ]):/gu, "$1ः");
+  text = text.replace(/।।/g,"॥").replace(/\|\|/g,"॥");
+  text = text.replace(/\([^)]*\)/g," ");
+  text = text.replace(/([।॥])\s*[0-9०-९]+(?:\s*[/.\-]\s*[0-9०-९]+)*(?=[।॥]|$)/gu,"$1");
+  text = text.replace(/\s-+\s/g," , ").replace(/-/g,"").replace(/[:()]/g," , ");
+  text = text.replace(/[\u0027\u0022\u0060\u00b4\u2018-\u201f\u00ab\u00bb\u2039\u203a]/gu,"");
+  text = text.replace(/\s+/g," ").trim();
   const pieces = [];
   for (const token of text.match(/\s+|[।॥|.,;…–—?!]|[^\s।॥|.,;…–—?!]+/gu) || []) {
     if (/^\s+$/u.test(token)) continue;
@@ -101,7 +108,7 @@ export function phonemizeSanskrit(input) {
     const phraseWeights=weigh(phrase);
     let wi=0;
     for (const word of pieces.slice(cursor,end)) {
-      if (SYMBOLS.indexOf(symbols.at(-1)) >= 11) {
+      if (PHONE_SET.has(symbols.at(-1)) || symbols.at(-1) === "<unk>") {
         symbols.push("<sp>"); weights.push(0);
       }
       for (const phone of word) {
