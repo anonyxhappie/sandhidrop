@@ -44,5 +44,5 @@ test('dictionary compound segmentation can split a known compound', () => {
 test('dictionary-validated reverse sandhi splits a common vowel junction', () => {
   const result = analyzeSanskrit('devālaya');
   assert.equal(result.kind, 'dictionary-candidate');
-  assert.deepEqual(result.parts, ['deva', 'ālaya']);
+  assert.deepEqual(result.parts, ['देव', 'आलय']);
 });
