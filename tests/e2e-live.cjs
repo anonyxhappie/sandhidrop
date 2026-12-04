@@ -29,7 +29,8 @@ const assert = require('node:assert/strict');
 
     await page.getByRole('button', { name: /Speak verse/ }).click();
     await page.waitForFunction(() => [...document.querySelectorAll('.secondary-btn')].some(button => button.textContent.includes('Speak verse')));
-    assert.match(await page.locator('.model-list').innerText(), /Alpa TTS v0.2/);\n    assert.match(await page.locator('.model-list').innerText(), /Cached/);
+    assert.match(await page.locator('.model-list').innerText(), /Alpa TTS v0.2/);
+    assert.match(await page.locator('.model-list').innerText(), /Cached/);
 
     await page.evaluate(async () => { await navigator.serviceWorker.ready; });
     await page.reload({ waitUntil: 'domcontentloaded' });
