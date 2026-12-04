@@ -12,27 +12,41 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Probe Alpa-Sense model availability
+      - name: Inspect Alpa-Sense v0.3 model contract
         shell: bash
         run: |
-          set +e
-          code=$(curl -L -sS -o /tmp/alpa-sense-model.json -w '%{http_code}' 'https://huggingface.co/api/models/77ethers/alpa-sense')
-          echo "Hugging Face model API HTTP status: $code"
-          if [ "$code" = "200" ]; then
-            python - <<'PY'
-          import json
-          data = json.load(open('/tmp/alpa-sense-model.json'))
-          print("model id:", data.get("id") or data.get("modelId"))
-          print("pipeline:", data.get("pipeline_tag"))
-          print("license:", (data.get("cardData") or {}).get("license"))
-          print("siblings:", [x.get("rfilename") for x in data.get("siblings", [])])
+          set -e
+          base='https://huggingface.co/77ethers/alpa-sense/resolve/main'
+          curl -fsSL "$base/README.md" -o /tmp/alpa-sense-README.md
+          curl -fsSL "$base/config.json" -o /tmp/alpa-sense-config.json
+          curl -fsSL "$base/onnx/v0.3/meta.json" -o /tmp/alpa-sense-meta.json
+          curl -fsSL "$base/onnx/v0.3/tokenizer.json" -o /tmp/alpa-sense-tokenizer.json
+          curl -fsSL "$base/onnx/v0.3/encoder_int8.onnx" -o /tmp/alpa-sense-encoder.onnx
+          curl -fsSL "$base/onnx/v0.3/decoder_step_int8.onnx" -o /tmp/alpa-sense-decoder.onnx
+          python -m pip install --quiet onnx==1.19.1
+          python - <<'PY'
+          import json, onnx
+          print("===== MODEL CARD =====")
+          print(open('/tmp/alpa-sense-README.md').read())
+          for path in ['/tmp/alpa-sense-config.json','/tmp/alpa-sense-meta.json']:
+              print("===== "+path+" =====")
+              print(json.dumps(json.load(open(path)), ensure_ascii=False, indent=2))
+          tok=json.load(open('/tmp/alpa-sense-tokenizer.json'))
+          print("===== TOKENIZER =====")
+          print("model:", tok.get("model",{}).get("type"))
+          print("vocab size:", len(tok.get("model",{}).get("vocab",{})))
+          print("normalizer:", tok.get("normalizer"))
+          print("pre_tokenizer:", tok.get("pre_tokenizer"))
+          print("post_processor:", tok.get("post_processor"))
+          for path in ['/tmp/alpa-sense-encoder.onnx','/tmp/alpa-sense-decoder.onnx']:
+              model=onnx.load(path, load_external_data=False)
+              def dims(value):
+                  return [d.dim_value if d.dim_value else d.dim_param for d in value.type.tensor_type.shape.dim]
+              print("===== ONNX "+path+" =====")
+              print("inputs:", [(x.name,dims(x)) for x in model.graph.input])
+              print("outputs:", [(x.name,dims(x)) for x in model.graph.output])
+              print("nodes:", len(model.graph.node), "opsets:", [(x.domain,x.version) for x in model.opset_import])
           PY
-            tree_code=$(curl -L -sS -o /tmp/alpa-sense-tree.json -w '%{http_code}' 'https://huggingface.co/api/models/77ethers/alpa-sense/tree/main?recursive=true')
-            echo "Model tree HTTP status: $tree_code"
-            if [ "$tree_code" = "200" ]; then head -c 12000 /tmp/alpa-sense-tree.json; fi
-          else
-            head -c 1000 /tmp/alpa-sense-model.json
-          fi
       - run: npm install
       - run: npm test
       - run: npm run build
