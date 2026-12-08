@@ -285,7 +285,7 @@ function App() {
     {error && <div className="toast" role="status"><CircleHelp size={16}/>{error}<button onClick={()=>setError('')}>×</button></div>}
   </main>;
 }
-function ModelRow({title,subtitle,state,progress,onLoad}) {
+function ModelRow({title,subtitle,state,progress,cached,onLoad}) {
   return <div className="model-row"><div className="model-icon"><AudioLines size={18}/></div><div className="model-info"><strong>{title}</strong><span>{subtitle}</span>{state==='loading'&&<div className="progress"><i style={{width:progress==null?'35%':progress+'%'}}/></div>}</div><div className="model-status">{state==='ready'?<span className="ready"><Check size={13}/> {cached===false?'Session only':cached===true?'Cached':'Loaded'}</span>:<button onClick={onLoad}>{state==='loading'?'Loading…':state==='error'?'Retry':'Load model'}</button>}</div></div>;
 }
 export default App;
