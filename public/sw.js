@@ -1,4 +1,4 @@
-const VERSION = 'sandhi-drop-shell-v2';
+const VERSION = 'sandhi-drop-shell-v3';
 const BASE = new URL(self.registration.scope).pathname;
 const SHELL = [BASE, `${BASE}index.html`, `${BASE}manifest.webmanifest`, `${BASE}icon.svg`];
 

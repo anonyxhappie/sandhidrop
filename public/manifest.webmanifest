@@ -1,12 +1,12 @@
 {
-  "id": "/sandhidrop/",
+  "id": "/",
   "name": "Sandhi Drop",
   "short_name": "Sandhi Drop",
   "description": "Explore Sanskrit sandhi, meaning and pronunciation privately in your browser.",
-  "start_url": "/sandhidrop/",
-  "scope": "/sandhidrop/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#11152b",
   "theme_color": "#11152b",
-  "icons": [{ "src": "/sandhidrop/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }

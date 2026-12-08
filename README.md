@@ -54,7 +54,7 @@ Sources:
 
 ## GitHub Pages deployment
 
-The repository is configured to deploy `main` to GitHub Pages through `.github/workflows/deploy.yml`. Vite is configured for the project path `/sandhidrop/`. In repository Settings → Pages, the publishing source must be **GitHub Actions**.
+The repository is configured to deploy `main` to GitHub Pages through `.github/workflows/deploy.yml`. The live site is the custom domain `https://sandhidrop.heyakshay.in/`, so Vite `base` is `/`. In repository Settings → Pages, the publishing source must be **GitHub Actions** (not “Deploy from a branch”), otherwise GitHub serves the unbuilt source `index.html` and the app stays blank.
 
 Every push to `main` runs the test suite, builds the app, uploads `dist/`, and deploys it.
 

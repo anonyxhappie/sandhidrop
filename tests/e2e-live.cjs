@@ -6,7 +6,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 (async () => {
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
   const server = spawn('npm', ['run', 'preview', '--', '--host', '127.0.0.1'], { stdio: 'inherit' });
-  const base = 'http://127.0.0.1:4173/sandhidrop/';
+  const base = 'http://127.0.0.1:4173/';
   const context = await browser.newContext();
   const page = await context.newPage();
   page.setDefaultTimeout(300000);
